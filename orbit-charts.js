@@ -40,3 +40,175 @@
     d.color = resolve("var(--chart-ink-2)");
     d.borderColor = resolve("var(--chart-grid)");
     // A chart copies its axis defaults when it is built, so axis colors are functions that read the theme at each draw.
+    d.scale.ticks.color = d.scale.title.color = live("var(--chart-ink-2)");
+    d.scale.grid.color = live("var(--chart-grid)");
+    d.scale.grid.drawTicks = false;
+    d.scale.ticks.padding = 8;
+    d.scale.ticks.maxRotation = 0; // labels that do not fit are thinned out, never tilted
+    d.scale.border.display = false; // the baseline is drawn by the plugin, at zero when the axis crosses it
+    d.scales.category.grid = Object.assign(d.scales.category.grid || {}, { display: false });
+    d.scales.category.ticks = Object.assign(d.scales.category.ticks || {}, { font: categoryFont(sans, mono) });
+    d.scales.linear.ticks = Object.assign(d.scales.linear.ticks || {}, { font: { family: mono, size: 12 } });
+    if (d.scales.radialLinear) {
+      d.scales.radialLinear.ticks = Object.assign(d.scales.radialLinear.ticks || {}, { font: { family: mono, size: 12 }, showLabelBackdrop: false }); // no white boxes on the grey card
+      d.scales.radialLinear.pointLabels = Object.assign(d.scales.radialLinear.pointLabels || {}, { font: { family: sans, size: 14 } });
+    }
+    d.maintainAspectRatio = false;
+    if (d.plugins.colors) d.plugins.colors.enabled = false;
+    legend.usePointStyle = true; legend.boxWidth = 8; legend.boxHeight = 8;
+    legend.generateLabels = solidSwatches;
+    legend.filter = function (item, data) { return !isReference(data.datasets[item.datasetIndex]); };
+    tip.backgroundColor = resolve("var(--fill-primary)");
+    tip.titleColor = tip.bodyColor = resolve("var(--text-primary-on)");
+    tip.titleFont = { family: sans, size: 12, weight: 500 };
+    tip.bodyFont = { family: mono, size: 12, weight: 400 };
+    tip.cornerRadius = 8; tip.padding = 10; tip.usePointStyle = true; tip.boxPadding = 4;
+    tip.callbacks.labelColor = outlinedSwatch; // a black series' dot would vanish on the dark tooltip
+    d.elements.line.borderWidth = 1.5;
+    d.elements.line.borderCapStyle = "round"; d.elements.line.borderJoinStyle = "round";
+    d.datasets.line.cubicInterpolationMode = "monotone"; // smooth, but never past a real peak or dip
+    d.elements.point.hoverRadius = 4; d.elements.point.hitRadius = 8;
+    d.datasets.line.pointRadius = 0; // a line is the shape; a scatter keeps its points
+    d.elements.bar.borderRadius = 3;
+    applyLabelDefaults(sans, mono);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) d.animation = false;
+  }
+
+  function cartesian(chart) { var t = chart.config.type; return !PER_POINT[t] && t !== "radar"; }
+  function indexAxis(chart) { return chart.config.options.indexAxis === "y" ? "y" : "x"; }
+  function valueAxis(chart) { return indexAxis(chart) === "y" ? "x" : "y"; }
+
+  // Chart.js has already copied its defaults into each axis by now, so a setting still equal to the
+  // default counts as unset; one the chart changed stays.
+  function applyChrome(chart) {
+    if (!cartesian(chart)) return;
+    var opts = chart.config.options, scales = opts.scales = opts.scales || {};
+    var base = indexAxis(chart), value = valueAxis(chart);
+    [base, value].forEach(function (id) {
+      var s = scales[id] = scales[id] || {};
+      s.grid = s.grid || {}; s.ticks = s.ticks || {};
+    });
+    if (scales[base].grid.display !== false) scales[base].grid.display = false;
+    Object.keys(scales).forEach(function (id) {
+      var t = scales[id] && scales[id].ticks;
+      if (scales[id].type !== "linear" || !t) return;
+      if (t.stepSize === undefined && t.maxTicksLimit === undefined) t.maxTicksLimit = VALUE_LABELS_MAX;
+      var ownCallback = t.callback && t.callback !== Chart.Ticks.formatters.numeric; // the default counts as unset
+      if (!ownCallback && id === "x" && yearAxis(chart)) t.callback = plainYear;
+    });
+    if (base === "y" && scales.y.type !== "linear" && scales.y.ticks.autoSkip !== false) scales.y.ticks.autoSkip = false;
+    var washed = chart.config.data.datasets.some(function (ds) {
+      return (ds.type || chart.config.type) === "line" && (ds.fill === true || ds.fill === "origin" || ds.fill === "start");
+    });
+    var v = scales[value];
+    if (washed && v.min === undefined && v.suggestedMin === undefined && !v.beginAtZero) v.beginAtZero = true;
+  }
+
+  // yearAxis reports an x axis whose values are all whole years, which a linear axis would write as "2,025".
+  var FIRST_YEAR = 1000, LAST_YEAR = 2999;
+  function isYear(v) { return typeof v === "number" && Number.isInteger(v) && v >= FIRST_YEAR && v <= LAST_YEAR; }
+  function yearAxis(chart) {
+    var xs = (chart.config.data.labels || []).slice();
+    chart.config.data.datasets.forEach(function (ds) {
+      (ds.data || []).forEach(function (d) { if (d && typeof d === "object" && "x" in d) xs.push(d.x); });
+    });
+    return xs.length > 0 && xs.every(isYear);
+  }
+  function plainYear(value, index, ticks) {
+    return isYear(value) ? String(value) : Chart.Ticks.formatters.numeric.call(this, value, index, ticks);
+  }
+
+  // Headroom is the label's own size in pixels against the axis length. A bound the chart set stays.
+  var LABEL_PAD_PX = 10, LABEL_HEIGHT_PX = 18, MAX_ROOM = 0.6;
+  function roomAbove(chart, scale) {
+    if (!chart.$okRoom || scale.id !== valueAxis(chart)) return;
+    var set = chart.config.options.scales[scale.id] || {}, range = (scale.max - scale.min) || Math.abs(scale.max) || 1;
+    var length = scale.isHorizontal() ? scale.width : scale.height;
+    if (!length) return;
+    var room = function (v) {
+      var px = scale.isHorizontal() ? labelWidth(chart, v) + LABEL_PAD_PX : LABEL_HEIGHT_PX + LABEL_PAD_PX;
+      var f = Math.min(MAX_ROOM, px / length);
+      return range * f / (1 - f);
+    };
+    if (set.max === undefined && scale.max > 0) scale.max += room(scale.max);
+    if (set.min === undefined && scale.min < 0) scale.min -= room(scale.min);
+  }
+  function labelWidth(chart, v) {
+    var dl = chart.config.options.plugins.datalabels, widest = 0;
+    chart.config.data.datasets.forEach(function (ds, i) {
+      (ds.data || []).forEach(function (d, j) {
+        var n = d !== null && typeof d === "object" ? d.x : d;
+        if (typeof n !== "number" || (v > 0 ? n <= 0 : n >= 0)) return;
+        var text = dl.formatter ? dl.formatter(d, { chart: chart, dataset: ds, datasetIndex: i, dataIndex: j }) : formatNumber(d);
+        widest = Math.max(widest, textWidth(String(text), "12px " + cssVar("--chart-mono")));
+      });
+    });
+    return widest;
+  }
+
+  function drawBaseline(chart) {
+    if (!cartesian(chart)) return;
+    var scale = chart.scales[valueAxis(chart)], area = chart.chartArea;
+    if (!scale || scale.type !== "linear" || !area) return;
+    var horizontal = scale.isHorizontal(), zero = scale.min <= 0 && scale.max >= 0;
+    var at = zero ? scale.getPixelForValue(0) : (horizontal ? area.left : area.bottom);
+    var c = chart.ctx;
+    c.save();
+    c.strokeStyle = resolve("var(--chart-reference)"); c.lineWidth = 1;
+    c.beginPath();
+    if (horizontal) { c.moveTo(Math.round(at) + 0.5, area.top); c.lineTo(Math.round(at) + 0.5, area.bottom); }
+    else { c.moveTo(area.left, Math.round(at) + 0.5); c.lineTo(area.right, Math.round(at) + 0.5); }
+    c.stroke();
+    c.restore();
+  }
+
+  var chartLabels = Chart.defaults.plugins.legend.labels.generateLabels;
+  function solidSwatches(chart) {
+    return chartLabels(chart).map(function (item) {
+      var ds = chart.data.datasets[item.datasetIndex];
+      var type = ds && (ds.type || chart.config.type);
+      if (type === "line" || type === "radar") item.fillStyle = item.strokeStyle = chart.getDatasetMeta(item.datasetIndex).controller.getStyle(undefined, false).borderColor;
+      else item.strokeStyle = item.fillStyle;
+      item.lineWidth = 0;
+      if (ds && dashed(ds)) { item.pointStyle = "line"; item.lineWidth = 2; }
+      return item;
+    });
+  }
+
+  // The wash fades toward the zero line, so an area below zero is washed like one above it.
+  function wash(token, opacity) {
+    var edge = token ? withOpacity(token, opacity === undefined ? 1 : opacity) : function () { return resolve("var(--chart-muted)"); };
+    return function (ctx) {
+      var area = ctx.chart.chartArea, meta = ctx.chart.getDatasetMeta(ctx.datasetIndex);
+      if (!area || !meta.yScale) return "transparent";
+      var zero = Math.min(1, Math.max(0, (meta.yScale.getPixelForValue(0) - area.top) / (area.bottom - area.top)));
+      var g = ctx.chart.ctx.createLinearGradient(0, area.top, 0, area.bottom), color = edge();
+      g.addColorStop(0, zero > 0 ? color : "transparent");
+      g.addColorStop(zero, "transparent");
+      g.addColorStop(1, zero < 1 ? color : "transparent");
+      return g;
+    };
+  }
+
+  var OVERLAPPING = { scatter: true, bubble: true, radar: true };
+  function palette(n, overlapping) {
+    if (n <= 1) return ["var(--chart-ink)"];
+    if (n === 2 && !overlapping) return ["var(--chart-ink)", "var(--chart-ink-2)"];
+    return seriesTokens();
+  }
+  function filled(ds) { return ds.fill !== undefined && ds.fill !== false; }
+  function dashed(ds) { return Array.isArray(ds.borderDash) && ds.borderDash.length > 0; }
+  var REFERENCE_TOKENS = ["var(--chart-reference)", "var(--chart-accent)"];
+  function isReference(ds) {
+    if (!ds || !dashed(ds)) return false;
+    return REFERENCE_TOKENS.some(function (t) { return ds.borderColor === t || sameColor(ds.borderColor, resolve(t)); });
+  }
+  function colored(ds) { return !!ds.borderColor || (!!ds.backgroundColor && !filled(ds)); }
+  function stacked(chart) {
+    var scales = chart.config.options.scales || {};
+    return Object.keys(scales).some(function (id) { return scales[id] && scales[id].stacked; });
+  }
+  // Area washes read lighter on a dark page, so they start stronger there.
+  var FILL_OPACITY = { bubble: 0.35, radar: 0.2, area: function () { return darkTheme() ? 0.45 : 0.2; } };
+  function darkTheme() {
+    var theme = root.getAttribute("data-theme");
