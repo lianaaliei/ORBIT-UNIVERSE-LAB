@@ -1,0 +1,57 @@
+/* Anything the app hides stays hidden, whatever display its class sets. */
+[hidden] { display: none !important; }
+
+/* ORBIT skin: a steel-blue mission-control dashboard look.
+   Loaded after orbit.css, so it restyles everything without touching the app logic. */
+
+:root[data-theme="dark"] {
+  --fill-primary-on: #05070b;
+  --fill-tertiary: #0e131b;
+  --fill-segment: #121924;
+  --text-primary: #e9f1fb;
+  --text-secondary: #8e9bb0;
+  --stroke-primary: rgb(190 215 245 / 0.16);
+  --stroke-secondary: rgb(190 215 245 / 0.08);
+  --hover-wash: rgb(170 210 255 / 0.07);
+  --x-blue: #3f9bff;
+  --x-violet: #8aa9d6;
+  --x-cyan: #7fd4ff;
+  --x-panel: rgb(17 22 31 / 0.78);
+  --x-panel-solid: #0f141c;
+  --x-glow: 0 0 0 1px rgb(140 200 255 / 0.28), 0 12px 40px rgb(30 110 220 / 0.22);
+  --d-glass: linear-gradient(165deg, rgb(255 255 255 / 0.075), rgb(255 255 255 / 0.015) 55%), #0c1118;
+  --d-line: rgb(200 225 255 / 0.09);
+  --d-ring: 0 0 0 1px rgb(150 205 255 / 0.75), 0 0 18px rgb(70 150 255 / 0.55), inset 0 0 14px rgb(110 180 255 / 0.35);
+  --d-wide: "Michroma", "Geist", sans-serif;
+  --r-s: 14px;
+  --r-m: 22px;
+  --r-l: 28px;
+  --chart-1: #7fd4ff;
+  --chart-2: #8aa9d6;
+  --chart-3: #4fa3ff;
+  --chart-4: #c7d6ea;
+}
+
+/* The steel frame around a near-black console */
+html { background: #1d2430; }
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(900px 500px at 50% -10%, rgb(160 185 215 / 0.35), transparent 70%),
+    linear-gradient(165deg, #6d7b90 0%, #45526a 38%, #2a3343 75%, #1d2430 100%);
+  background-attachment: fixed;
+}
+.x-sky { opacity: 0.5; }
+.x-app {
+  max-width: min(1480px, calc(100% - 48px));
+  margin: 24px auto;
+  padding-inline: clamp(16px, 2.2vw, 30px);
+  border-radius: 30px;
+  background:
+    radial-gradient(1100px 600px at 30% 0%, rgb(40 80 140 / 0.18), transparent 65%),
+    rgb(4 6 10 / 0.93);
+  box-shadow: 0 40px 120px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.07), inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+@media (max-width: 899px) {
+  .x-app { max-width: none; margin: 0; border-radius: 0; padding-inline: 14px; }
+}
