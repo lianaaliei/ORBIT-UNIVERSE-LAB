@@ -154,3 +154,164 @@
   }
   O.go = function (hash) { if (location.hash === hash) go(false); else location.hash = hash; };
   window.addEventListener("hashchange", function () { go(false); });
+
+  /* ---------- starfield ---------- */
+  var sky = (function () {
+    var c = $("sky"), ctx = c.getContext("2d"), stars = [], active = false, raf = 0, w = 0, ht = 0, dpr = 1, t0 = 0;
+    var pointer = { x: 0, y: 0 };
+    function build() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = window.innerWidth; ht = window.innerHeight;
+      c.width = w * dpr; c.height = ht * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var n = Math.round(Math.min(420, (w * ht) / 2600));
+      var r = O.rng(7);
+      stars = [];
+      for (var i = 0; i < n; i++) {
+        var z = r();
+        stars.push({ x: r() * w, y: r() * ht, z: z, s: 0.3 + z * 1.4, tw: r() * 6.28, hue: r() < 0.15 ? "rgb(180 200 255" : r() < 0.25 ? "rgb(200 180 255" : r() < 0.3 ? "rgb(150 240 250" : "rgb(240 244 255" });
+      }
+    }
+    function frame(t) {
+      var dt = t0 ? Math.min(50, t - t0) : 16; t0 = t;
+      ctx.clearRect(0, 0, w, ht);
+      for (var i = 0; i < stars.length; i++) {
+        var s = stars[i];
+        if (active && !S.still) {
+          s.x -= (0.006 + s.z * 0.02) * dt;
+          if (s.x < -4) s.x = w + 4;
+        }
+        var px = s.x + pointer.x * s.z * 14, py = s.y + pointer.y * s.z * 14;
+        var a = 0.35 + 0.65 * s.z * (S.still ? 1 : 0.75 + 0.25 * Math.sin(t / 900 + s.tw));
+        ctx.fillStyle = s.hue + " / " + a.toFixed(3) + ")";
+        ctx.beginPath(); ctx.arc(px, py, s.s, 0, 6.2832); ctx.fill();
+      }
+      if (active && !S.still) raf = requestAnimationFrame(frame); else raf = 0;
+    }
+    function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+    window.addEventListener("resize", function () { build(); kick(); }, { passive: true });
+    window.addEventListener("pointermove", function (e) {
+      if (!active || S.still) return;
+      pointer.x = (e.clientX / w - 0.5) * 2; pointer.y = (e.clientY / ht - 0.5) * 2;
+    }, { passive: true });
+    doc.addEventListener("visibilitychange", function () { if (!doc.hidden) kick(); });
+    O.on("settings", kick);
+    build();
+    return {
+      setActive: function (on) { active = on; c.classList.toggle("is-dim", !on); kick(); },
+    };
+  })();
+
+  /* ---------- storage bridge (orbit-share.js swaps in the browser store) ---------- */
+  O.api = {
+    data: null,
+    get available() { return true; },
+    load: function () { O.emit("data", null); return Promise.resolve(null); },
+    run: function () { return Promise.resolve({ outcome: "refused", refusal: "Storage isn't ready yet. Try again in a moment." }); },
+    explain: function (e) {
+      if (!e) return "Something went wrong. Try again.";
+      return "Something went wrong (" + (e.message || e.code || "error") + "). Try again.";
+    },
+  };
+  O.say = function (el, text, tone) { el.textContent = text || ""; if (tone) el.setAttribute("data-tone", tone); else el.removeAttribute("data-tone"); };
+
+  /* ---------- home: tiles ---------- */
+  function icon(kind) {
+    var g = { fill: "none", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round" };
+    var a = Object.assign({ width: 22, height: 22, viewBox: "0 0 24 24", "aria-hidden": "true" }, g);
+    var P = {
+      solar: [sv("circle", { cx: 12, cy: 12, r: 2.6, fill: "#ffd27a", stroke: "none" }), sv("ellipse", { cx: 12, cy: 12, rx: 10, ry: 4.2 }), sv("circle", { cx: 21, cy: 11, r: 1.4, fill: "#5fe3f0", stroke: "none" })],
+      orbits: [sv("circle", { cx: 12, cy: 12, r: 2 }), sv("path", { d: "M3 17c2-9 12-14 18-9", "stroke-dasharray": "2 2.5" }), sv("circle", { cx: 21, cy: 8, r: 1.5, fill: "#9b7bff", stroke: "none" })],
+      exo: [sv("circle", { cx: 12, cy: 12, r: 7 }), sv("path", { d: "M5 12h14", opacity: 0.6 }), sv("circle", { cx: 9, cy: 12, r: 2.2, fill: "#5fe3f0", stroke: "none" })],
+      bh: [sv("circle", { cx: 12, cy: 12, r: 3.4, fill: "#000" }), sv("ellipse", { cx: 12, cy: 12, rx: 10, ry: 3, stroke: "#ffb35c" }), sv("circle", { cx: 12, cy: 12, r: 5, stroke: "#ffb35c", opacity: 0.6 })],
+      discover: [sv("path", { d: "M12 3l2 6 6 .5-4.7 3.8 1.6 6.2L12 16l-4.9 3.5 1.6-6.2L4 9.5 10 9z" })],
+      studio: [sv("path", { d: "M4 20V11M10 20V5M16 20v-6M2 20h20" })],
+      observatory: [sv("path", { d: "M4 20h16M8 20l3-7M16 20l-3-7M6 9l9-5 3 5-9 5z" })],
+      learn: [sv("path", { d: "M2 8l10-5 10 5-10 5zM6 10v5c3 3 9 3 12 0v-5" })],
+      about: [sv("circle", { cx: 12, cy: 12, r: 9 }), sv("path", { d: "M12 11v6M12 7.5v.5" })],
+    };
+    return sv("svg", a, P[kind]);
+  }
+  var TILES = [
+    ["solar", "#/lab/solar", "Solar System 3D", "Fly around the Sun and 8 planets on real Kepler orbits.", "rgb(255 200 110 / 0.35)"],
+    ["orbits", "#/lab/orbits", "Orbital Mechanics", "Launch satellites: circles, ellipses, escapes and slingshots.", "rgb(155 123 255 / 0.4)"],
+    ["exo", "#/lab/exo", "Exoplanet Explorer", "Search real NASA exoplanets and simulate their transits.", "rgb(95 227 240 / 0.35)"],
+    ["bh", "#/lab/bh", "Black Hole Lab", "Event horizons, photon spheres and spaghettification.", "rgb(255 150 80 / 0.35)"],
+    ["discover", "#/discover", "Discover the Universe", "24 famous stars, galaxies, nebulae and more.", "rgb(77 141 255 / 0.4)"],
+    ["studio", "#/studio", "Research Studio", "Upload data, chart it, fit a line, export a report.", "rgb(95 227 240 / 0.3)"],
+    ["observatory", "#/observatory", "Observatory", "Browse and comment on everyone's shared research.", "rgb(155 123 255 / 0.35)"],
+    ["learn", "#/learn", "Learn Together", "Three paths, quizzes, and a glossary of 25 terms.", "rgb(120 240 170 / 0.3)"],
+    ["about", "#/about", "About ORBIT", "How it's built, the data sources and the assumptions.", "rgb(200 210 255 / 0.25)"],
+  ];
+  var tiles = $("tiles");
+  TILES.forEach(function (t) {
+    tiles.appendChild(h("a", { class: "x-tile", href: t[1], style: "--x-tint:" + t[4] }, [
+      h("span", { class: "x-tile__icon" }, icon(t[0])), h("h3", { text: t[2] }), h("p", { text: t[3] }),
+    ]));
+  });
+  O.icon = icon;
+
+  /* ---------- home: featured discoveries ---------- */
+  function art(kind) {
+    var W = 300, H = 96, r = O.rng(kind.length * 97);
+    var defs = sv("defs"), kids = [defs];
+    var id = "fa-" + kind;
+    function rg(gid, stops) { defs.appendChild(sv("radialGradient", { id: gid }, stops.map(function (s) { return sv("stop", { offset: s[0], "stop-color": s[1], "stop-opacity": s[2] == null ? 1 : s[2] }); }))); return "url(#" + gid + ")"; }
+    kids.push(sv("rect", { width: W, height: H, fill: "#050816" }));
+    for (var i = 0; i < 40; i++) kids.push(sv("circle", { cx: r() * W, cy: r() * H, r: r() * 0.9 + 0.2, fill: "#fff", opacity: 0.3 + r() * 0.6 }));
+    if (kind === "barnard") {
+      kids.push(sv("circle", { cx: 90, cy: 48, r: 60, fill: rg(id + "a", [[0, "#ffb08a"], [0.25, "#ff6a3d"], [0.6, "#a32a20", 0.5], [1, "#000", 0]]) }));
+      kids.push(sv("ellipse", { cx: 90, cy: 48, rx: 120, ry: 20, fill: "none", stroke: "#5fe3f0", "stroke-opacity": 0.35 }));
+      kids.push(sv("circle", { cx: 205, cy: 41, r: 6, fill: "#b9a89a" }));
+    } else if (kind === "trappist") {
+      kids.push(sv("circle", { cx: 34, cy: 48, r: 40, fill: rg(id + "a", [[0, "#ffc3a0"], [0.3, "#ff5a36"], [1, "#400", 0]]) }));
+      [[72, 2.4], [96, 2.5], [122, 1.9], [150, 2.2], [182, 2.5], [216, 2.6], [252, 1.9]].forEach(function (p, i) {
+        kids.push(sv("circle", { cx: p[0], cy: 48, r: p[1] * 2.2, fill: ["#c9a27e", "#d8b896", "#7aa7d9", "#5f8fd0", "#6b9bd6", "#8aa8c8", "#a8b4c4"][i] }));
+      });
+    } else if (kind === "m87") {
+      kids.push(sv("circle", { cx: 150, cy: 48, r: 44, fill: rg(id + "a", [[0, "#000"], [0.42, "#000"], [0.55, "#ffcf70"], [0.7, "#e2621b", 0.8], [1, "#300", 0]]) }));
+      kids.push(sv("circle", { cx: 150, cy: 48, r: 17, fill: "#000" }));
+    } else {
+      for (var j = 0; j < 46; j++) {
+        var cx = r() * W, cy = r() * H, rx = 1 + r() * 5;
+        kids.push(sv("ellipse", { cx: cx, cy: cy, rx: rx, ry: rx * (0.3 + r() * 0.7), transform: "rotate(" + Math.round(r() * 180) + " " + cx + " " + cy + ")", fill: ["#ffd9a0", "#ff9c6b", "#c9d8ff", "#ffffff", "#ffb3d0"][j % 5], opacity: 0.55 + r() * 0.45 }));
+      }
+      kids.push(sv("path", { d: "M120 30 A40 34 0 0 1 182 40", fill: "none", stroke: "#ffc890", "stroke-width": 1.6, opacity: 0.8 }));
+      kids.push(sv("path", { d: "M118 70 A40 34 0 0 0 186 62", fill: "none", stroke: "#ffc890", "stroke-width": 1.2, opacity: 0.6 }));
+      kids.push(sv("circle", { cx: 152, cy: 50, r: 7, fill: rg(id + "a", [[0, "#fff"], [0.4, "#ffe2b0"], [1, "#ffe2b0", 0]]) }));
+    }
+    return sv("svg", { viewBox: "0 0 " + W + " " + H, preserveAspectRatio: "xMidYMid slice", "aria-hidden": "true" }, kids);
+  }
+  O.art = art;
+  var FEAT = [
+    ["barnard", "Barnard b", "The nearest planet in ORBIT's NASA dataset: 1.83 pc (5.96 light-years) away, circling Barnard's Star every 3.15 days. Found by radial velocity in 2024; about 0.3 Earth masses.", "Open in Explorer", function () { O.emit("exo-select", "Barnard b"); O.go("#/lab/exo"); }],
+    ["trappist", "TRAPPIST-1's seven worlds", "A cool red dwarf about 40 light-years away with seven Earth-sized planets, announced in 2017. Several orbit in or near its habitable zone.", "Find it in Discover", function () { O.emit("catalog-search", "TRAPPIST"); O.go("#/discover"); }],
+    ["m87", "First image of a black hole", "In April 2019 the Event Horizon Telescope showed M87*, a black hole of about 6.5 billion Suns, 55 million light-years away, as a glowing ring around a dark shadow.", "Weigh it in the Lab", function () { O.emit("bh-mass", 6.5e9); O.go("#/lab/bh"); }],
+    ["jwst", "JWST's deep field", "Webb's First Deep Field (July 2022) shows galaxy cluster SMACS 0723 as it was 4.6 billion years ago, its gravity bending light from thousands of far older galaxies.", "Learn about cosmology", function () { O.emit("learn-open", "advanced"); O.go("#/learn"); }],
+  ];
+  var strip = $("featured-strip");
+  FEAT.forEach(function (f) {
+    strip.appendChild(h("article", { class: "x-fact" }, [
+      h("div", { class: "x-fact__art" }, art(f[0])),
+      h("span", { class: "x-label x-label--real", style: "justify-self:start" }, "Real discovery"),
+      h("h3", { text: f[1] }), h("p", { text: f[2] }),
+      h("button", { class: "btn", type: "button", style: "justify-self:start", onclick: f[4] }, f[3]),
+    ]));
+  });
+
+  /* ---------- start ---------- */
+  O.start = function () {
+    root.setAttribute("data-theme", "dark"); // ORBIT is always deep-space dark
+    applySettings();
+    go(true);
+    O.api.load();
+  };
+  O.rangeLabel = function (input, out, f) {
+    function u() { out.textContent = f(Number(input.value)); }
+    input.addEventListener("input", u); u();
+    return u;
+  };
+  // Every module script loads after this one; start once the page has parsed them all.
+  if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", function () { O.start(); });
+  else setTimeout(function () { O.start(); }, 0);
+})();
