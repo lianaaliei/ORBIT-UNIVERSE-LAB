@@ -178,3 +178,28 @@
       ]));
     });
   }
+
+  /* ---------- wiring ---------- */
+  function refreshAll(force) {
+    if (busy) return;
+    busy = true;
+    var btn = $("live-refresh");
+    btn.disabled = true; btn.textContent = "Refreshing…";
+    drawEvents();
+    Promise.all([refreshExo(force), refreshApod(force)]).then(function (r) {
+      if (r[0] || r[1]) stampUpdated(new Date().toISOString());
+      if (force) O.toast(r[0] && r[1] ? "Data refreshed" : r[0] || r[1] ? "Partly refreshed; some sources are unreachable" : "Couldn't reach NASA; showing saved data");
+    }).then(function () { busy = false; btn.disabled = false; btn.textContent = "Refresh data"; });
+  }
+  // first paint from the last good copy, then fetch the newest
+  var cached = lsGet(LS_EXO);
+  if (cached && cached.rows && cached.rows.length) showExo(clean(cached.rows), "Cached copy from " + when(cached.fetched_at) + ", checking for newer…", false);
+  else { $("live-source").textContent = "Checking for the newest NASA data…"; $("live-source").className = "x-label x-label--art"; }
+  var lastIso = lsGet(LS_UPDATED);
+  if (lastIso) $("live-updated").textContent = when(lastIso);
+  $("live-refresh").addEventListener("click", function () { refreshAll(true); });
+  if (!O.skyEngine) O.on("sky-engine", drawEvents);
+  refreshAll(false);
+  // keep the Moon dates current on long sessions
+  setInterval(drawEvents, 6 * 36e5);
+})();
