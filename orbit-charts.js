@@ -447,3 +447,68 @@
       return String(dl.formatter ? dl.formatter(ds.data[last], { chart: chart, dataset: ds, datasetIndex: i, dataIndex: last }) : ds.label || "");
     }).filter(Boolean);
   }
+
+  function categoryFont(sans, mono) {
+    return function (ctx) {
+      var label = ctx.tick ? String(ctx.tick.label) : "";
+      return /^[\d$€£+\-−]/.test(label.trim()) ? { family: mono, size: 12 } : { family: sans, size: 14 };
+    };
+  }
+  // A canvas never asks the browser for a web font, so the chart fonts are loaded here and every chart is
+  // redrawn once they arrive; if they cannot load, the charts keep the fallback fonts they already drew in.
+  function loadFonts() {
+    if (!doc.fonts || !doc.fonts.load) return;
+    var sans = cssVar("--sans"), mono = cssVar("--chart-mono");
+    var faces = ["400 12px " + sans, "500 12px " + sans, "400 14px " + sans, "400 12px " + mono];
+    var redraw = function () { Object.keys(Chart.instances).forEach(function (id) { Chart.instances[id].update("none"); }); };
+    Promise.all(faces.map(function (f) { return doc.fonts.load(f); })).then(redraw, redraw);
+  }
+
+  function retheme() {
+    cache = {};
+    applyDefaults();
+    Object.keys(Chart.instances).forEach(function (id) {
+      var chart = Chart.instances[id];
+      paint(chart.$okSlots || []);
+      chart.update("none");
+    });
+  }
+  new MutationObserver(retheme).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", retheme);
+  applyDefaults();
+  loadFonts();
+
+  function parseCSV(text) {
+    var rows = [], row = [], field = "", quoted = false;
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      if (quoted) {
+        if (ch === '"' && text[i + 1] === '"') { field += '"'; i++; }
+        else if (ch === '"') quoted = false;
+        else field += ch;
+      } else if (ch === '"') quoted = true;
+      else if (ch === ",") { row.push(field); field = ""; }
+      else if (ch === "\n") { row.push(field); rows.push(row); row = []; field = ""; }
+      else if (ch !== "\r") field += ch;
+    }
+    if (field || row.length) { row.push(field); rows.push(row); }
+    var head = rows.shift() || [];
+    return rows.map(function (r) {
+      var o = {};
+      head.forEach(function (name, j) { o[name.trim()] = typed(r[j]); });
+      return o;
+    });
+  }
+  function typed(cell) {
+    var s = (cell == null ? "" : cell).trim();
+    if (s === "") return null;
+    return isNaN(s) ? s : Number(s);
+  }
+  function readData(id) {
+    var el = doc.getElementById(id);
+    if (!el) throw new Error("OrbitKit.data: no element with id " + id);
+    return el.type === "text/csv" ? parseCSV(el.textContent.trim()) : JSON.parse(el.textContent);
+  }
+
+  window.OrbitKit = Object.assign(window.OrbitKit || {}, { data: readData, color: resolve, wash: wash, labels: labels });
+})();
