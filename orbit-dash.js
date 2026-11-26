@@ -66,3 +66,25 @@
   }
   O.on("exo-updated", drawCharts);
   drawCharts();
+
+  // Ask bar: an exoplanet name opens the Explorer filtered to it; anything else searches the catalog.
+  var form = doc.getElementById("d-ask"), input = doc.getElementById("d-ask-q");
+  if (form && input) form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var q = input.value.trim();
+    if (!q) { input.focus(); return; }
+    var lq = q.toLowerCase();
+    var hit = (O.exoplanets || []).some(function (d) {
+      return (d.pl_name || "").toLowerCase().indexOf(lq) >= 0 || (d.hostname || "").toLowerCase().indexOf(lq) >= 0;
+    });
+    if (hit) {
+      var ex = doc.getElementById("exo-q");
+      if (ex) { ex.value = q; ex.dispatchEvent(new Event("input", { bubbles: true })); }
+      O.go("#/lab/exo");
+    } else {
+      O.emit("catalog-search", q);
+      O.go("#/discover");
+    }
+    input.value = "";
+  });
+})();
