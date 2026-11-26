@@ -281,3 +281,36 @@
   });
   $("hz-earth").addEventListener("click", function () { $("hz-teff").value = 5772; $("hz-rs").value = 1; $("hz-a").value = 1; hz(); });
   hz();
+
+  /* ---------- wiring ---------- */
+  st.visible = false;
+  O.on("route", function (r) {
+    st.visible = r.view === "lab" && r.sub === "exo";
+    if (st.visible && (st.chartStale || !chart)) renderChart(filtered());
+  });
+  O.on("exo-select", function (name) {
+    var d = DATA.find(function (x) { return x.pl_name === name; });
+    if (d) setTimeout(function () { select(d, true); }, 150);
+  });
+  O.exoSelect = function (name) { O.emit("exo-select", name); O.go("#/lab/exo"); };
+  /* live data hook (orbit-live.js): swap the rows in place so every view sees the same array */
+  O.setExoplanets = function (rows) {
+    if (!Array.isArray(rows) || !rows.length) return;
+    DATA.length = 0;
+    rows.forEach(function (d) { if (d && d.pl_name) DATA.push(d); });
+    methods.length = 0;
+    DATA.forEach(function (d) { if (d.discoverymethod && methods.indexOf(d.discoverymethod) < 0) methods.push(d.discoverymethod); });
+    methods.sort(function (a, b) { return count(b) - count(a); });
+    var sel = $("exo-method"), keep = sel.value;
+    while (sel.options.length > 1) sel.remove(1);
+    methods.forEach(function (m, i) {
+      if (!METHOD_COLOR[m]) METHOD_COLOR[m] = "var(--chart-" + Math.min(7, 5 + i) + ")";
+      sel.appendChild(h("option", { value: m, text: m + " (" + count(m) + ")" }));
+    });
+    if (methods.indexOf(keep) >= 0) sel.value = keep; else { sel.value = ""; st.method = ""; }
+    if (st.sel) st.sel = DATA.find(function (x) { return x.pl_name === st.sel.pl_name; }) || null;
+    renderTable();
+    O.emit("exoplanets", DATA);
+  };
+  renderTable();
+})();
