@@ -212,3 +212,238 @@
   var FILL_OPACITY = { bubble: 0.35, radar: 0.2, area: function () { return darkTheme() ? 0.45 : 0.2; } };
   function darkTheme() {
     var theme = root.getAttribute("data-theme");
+    return theme === "dark" || (theme !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  }
+  function withOpacity(token, opacity) {
+    return function () {
+      var c = resolve(token).match(/[\d.]+/g), a = typeof opacity === "function" ? opacity() : opacity;
+      return "rgba(" + c[0] + ", " + c[1] + ", " + c[2] + ", " + (c.length > 3 ? c[3] * a : a) + ")";
+    };
+  }
+  // It runs on every update, so datasets swapped in after the chart was built are colored too.
+  function assignSeries(chart) {
+    // Only series left to the defaults are counted: a dashed target or a hand-colored dataset is not one.
+    var datasets = chart.config.data.datasets, open = datasets.filter(function (ds) { return !colored(ds) && !ds.$okColor; });
+    var areas = open.filter(filled).length, next = 0, solidAreas = stacked(chart);
+    var lines = palette(open.length, OVERLAPPING[chart.config.type] || areas > 0 || solidAreas);
+    datasets.forEach(function (ds) {
+      var type = ds.type || chart.config.type;
+      if (PER_POINT[type]) {
+        var slices = palette((ds.data || []).length, true);
+        if (!ds.backgroundColor) ds.backgroundColor = (ds.data || []).map(function (_, j) { return slices[j % slices.length]; });
+        if (!ds.borderColor) ds.borderColor = "var(--fill-tertiary)"; // the chart card's tint, so slices read as separate
+        return;
+      }
+      if (isReference(ds) && ds.order === undefined) ds.order = -1; // drawn over bars, not hidden behind them
+      if (ds.pointBackgroundColor && !ds.pointBorderColor) ds.pointBorderColor = ds.pointBackgroundColor;
+      if (colored(ds) || ds.$okColor) {
+        if (!ds.borderColor) ds.borderColor = ds.backgroundColor; // marks colored by their fill: the outline and dots match
+        if (!ds.backgroundColor && !filled(ds)) ds.backgroundColor = ds.borderColor;
+      } else {
+        var color = lines[next++ % lines.length];
+        ds.borderColor = color; ds.$okColor = true;
+        if (!ds.backgroundColor) ds.backgroundColor = areaColor(ds, type, color, areas, solidAreas);
+      }
+      if (!ds.pointBackgroundColor) ds.pointBackgroundColor = ds.borderColor;
+    });
+  }
+  function areaColor(ds, type, color, areas, solidAreas) {
+    if (filled(ds) && solidAreas) return color;
+    if (filled(ds) && areas === 1) return wash();
+    if (filled(ds)) return wash(color, FILL_OPACITY.area);
+    if (FILL_OPACITY[type]) return withOpacity(color, FILL_OPACITY[type]);
+    return color;
+  }
+  // A dataset's data is values, not colors, so it is never scanned for tokens.
+  function tokenSlots(node, slots) {
+    var proto = Object.getPrototypeOf(node); // Chart.js builds merged axis options with a null prototype
+    if (!Array.isArray(node) && proto !== Object.prototype && proto !== null) return slots;
+    Object.keys(node).forEach(function (key) {
+      var v = node[key];
+      if (isToken(v)) slots.push({ obj: node, key: key, token: v.trim() });
+      else if (typeof v === "function" && /color$/i.test(key) && !v.$ok) node[key] = resolvingFunction(v);
+      else if (v && typeof v === "object" && !(key === "data" && Array.isArray(v))) tokenSlots(v, slots);
+    });
+    return slots;
+  }
+  function resolvingFunction(fn) {
+    var out = function () {
+      var v = fn.apply(this, arguments);
+      return isToken(v) ? resolve(v.trim()) : v;
+    };
+    out.$ok = true;
+    return out;
+  }
+  function paint(slots) {
+    slots.forEach(function (s) { s.obj[s.key] = resolve(s.token); });
+  }
+
+  Chart.register({
+    id: "orbitTheme",
+    beforeInit: function (chart) {
+      chart.$okSlots = [];
+      applyChrome(chart);
+      roomForLabels(chart);
+    },
+    beforeUpdate: function (chart) {
+      assignSeries(chart);
+      var fresh = tokenSlots(chart.config.options, tokenSlots(chart.config.data.datasets, []));
+      paint(fresh);
+      chart.$okSlots = chart.$okSlots.concat(fresh);
+    },
+    afterDataLimits: function (chart, args) { roomAbove(chart, args.scale); },
+    beforeDatasetsDraw: function (chart) { drawBaseline(chart); },
+    afterDatasetsDraw: function (chart) { drawReferenceNames(chart); drawEndNames(chart); }
+  });
+
+  var chartSwatch = Chart.defaults.plugins.tooltip.callbacks.labelColor;
+  function outlinedSwatch(ctx) {
+    var swatch = chartSwatch.call(this, ctx);
+    return { backgroundColor: swatch.backgroundColor, borderColor: resolve("var(--text-primary-on)"), borderWidth: 1 };
+  }
+
+  function lastIndex(data) {
+    for (var i = data.length - 1; i >= 0; i--) if (data[i] !== null && data[i] !== undefined) return i;
+    return -1;
+  }
+  function textWidth(text, font) {
+    var c = textWidth.ctx || (textWidth.ctx = doc.createElement("canvas").getContext("2d"));
+    c.font = font;
+    return c.measureText(text).width;
+  }
+  function sansFont() { return "400 12px " + cssVar("--sans"); }
+  function drawReferenceNames(chart) {
+    var area = chart.chartArea, names = [];
+    chart.data.datasets.forEach(function (ds, i) {
+      var meta = chart.getDatasetMeta(i), last = lastIndex(ds.data || []);
+      if (!isReference(ds) || !ds.label || !chart.isDatasetVisible(i) || last < 0 || !meta.data[last]) return;
+      names.push({ text: ds.label, x: area.right - 2, y: meta.data[last].y, color: resolve("var(--chart-ink-2)") });
+    });
+    drawNames(chart, names);
+  }
+  function drawNames(chart, names) {
+    spread(names, chart.chartArea);
+    var c = chart.ctx;
+    c.save();
+    c.font = sansFont(); c.textAlign = "left"; c.textBaseline = "middle";
+    names.forEach(function (n) { c.fillStyle = n.color; c.fillText(n.text, n.x + 8, n.y); });
+    c.restore();
+  }
+  function drawEndNames(chart) {
+    var dl = chart.config.options.plugins && chart.config.options.plugins.datalabels;
+    if (!dl || !dl.okEnds) return;
+    var names = [];
+    chart.data.datasets.forEach(function (ds, i) {
+      var meta = chart.getDatasetMeta(i), last = lastIndex(ds.data || []);
+      if (isReference(ds) || !chart.isDatasetVisible(i) || last < 0 || !meta.data[last]) return;
+      var ctx = { chart: chart, dataset: ds, datasetIndex: i, dataIndex: last };
+      var text = dl.formatter ? dl.formatter(ds.data[last], ctx) : ds.label;
+      names.push({ text: String(text), x: meta.data[last].x, y: meta.data[last].y, color: meta.controller.getStyle(undefined, false).borderColor });
+    });
+    drawNames(chart, names);
+  }
+  function spread(names, area) {
+    names.sort(function (a, b) { return a.y - b.y; });
+    for (var i = 1; i < names.length; i++) names[i].y = Math.max(names[i].y, names[i - 1].y + LABEL_GAP_PX);
+    var over = names.length ? names[names.length - 1].y - area.bottom : 0;
+    for (var j = names.length - 1; over > 0 && j >= 0; j--) {
+      names[j].y -= over;
+      over = j > 0 ? names[j - 1].y + LABEL_GAP_PX - names[j].y : 0;
+    }
+  }
+
+  var DataLabels = window.ChartDataLabels;
+  if (DataLabels) Chart.register(DataLabels);
+  function applyLabelDefaults(sans, mono) {
+    if (!DataLabels) return;
+    Object.assign(Chart.defaults.plugins.datalabels, {
+      display: false, clip: false, font: { family: mono, size: 12 }, color: live("var(--chart-ink)"), formatter: formatNumber
+    });
+  }
+  function formatNumber(v) {
+    var n = v !== null && typeof v === "object" ? v.y : v;
+    return typeof n === "number" ? n.toLocaleString(undefined, { maximumFractionDigits: 2 }) : n;
+  }
+  function seriesColor(ctx) {
+    return ctx.chart.getDatasetMeta(ctx.datasetIndex).controller.getStyle(undefined, false).borderColor;
+  }
+  function valueOf(ctx) {
+    var v = ctx.dataset.data[ctx.dataIndex];
+    return v !== null && typeof v === "object" ? (ctx.chart.config.options.indexAxis === "y" ? v.x : v.y) : v;
+  }
+  function horizontalBars(ctx) { return ctx.chart.config.options.indexAxis === "y"; }
+  function dense(test) {
+    return function (ctx) { return !isReference(ctx.dataset) && test(ctx) ? "auto" : false; };
+  }
+  function always(test) {
+    return function (ctx) { return !isReference(ctx.dataset) && test(ctx); };
+  }
+  function onColour(ctx) {
+    var fill = ctx.chart.getDatasetMeta(ctx.datasetIndex).controller.getStyle(ctx.dataIndex, false).backgroundColor;
+    var c = String(fill).match(/[\d.]+/g) || [];
+    var light = c.length >= 3 && (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) > 140;
+    return light ? resolve("var(--chart-on-colour)") : resolve("var(--fill-primary-on)");
+  }
+  function fits(ctx) {
+    var el = ctx.chart.getDatasetMeta(ctx.datasetIndex).data[ctx.dataIndex];
+    if (!el) return false;
+    var p = el.getProps(["x", "y", "base", "width", "height"], true);
+    var along = horizontalBars(ctx) ? Math.abs(p.x - p.base) : Math.abs(p.y - p.base);
+    var across = horizontalBars(ctx) ? p.height : p.width;
+    var text = String(formatNumber(valueOf(ctx)));
+    var need = horizontalBars(ctx) ? textWidth(text, "12px " + cssVar("--chart-mono")) + 8 : 16;
+    var room = horizontalBars(ctx) ? along : Math.min(along, across);
+    return room >= need;
+  }
+  function everyPoint() { return true; }
+  function percentOfTotal(value, ctx) {
+    var total = ctx.dataset.data.reduce(function (a, b) { return a + b; }, 0), share = (value / total) * 100;
+    return (share < 10 ? share.toFixed(1) : Math.round(share)) + "%";
+  }
+  var LABELS = {
+    values: function () {
+      return {
+        display: dense(everyPoint), offset: 2, okRoom: true,
+        anchor: function (ctx) { return valueOf(ctx) < 0 ? "start" : "end"; },
+        align: function (ctx) {
+          var negative = valueOf(ctx) < 0;
+          if (horizontalBars(ctx)) return negative ? "left" : "right";
+          return negative ? "bottom" : "top";
+        }
+      };
+    },
+    inside: function () { return { display: always(fits), anchor: "center", align: "center", color: onColour }; },
+    points: function () { return { display: dense(everyPoint), anchor: "center", align: "top", offset: 6, okRoom: true, okRight: true }; },
+    percent: function () { return { display: dense(everyPoint), formatter: percentOfTotal, color: onColour }; },
+    ends: function () { return { display: false, okEnds: true }; },
+    names: function () {
+      return {
+        display: always(everyPoint), anchor: "center", align: "right", offset: 4, color: live("var(--chart-ink-2)"),
+        font: { family: cssVar("--sans"), size: 12 },
+        formatter: function (v, ctx) { return (v && v.label) || (ctx.chart.data.labels || [])[ctx.dataIndex] || ""; }
+      };
+    }
+  };
+  var labels = {};
+  Object.keys(LABELS).forEach(function (name) { Object.defineProperty(labels, name, { get: LABELS[name], enumerable: true }); });
+  // A chart that sets its own padding keeps it.
+  var LAST_VALUE_ROOM_PX = 24;
+  function roomForLabels(chart) {
+    var opts = chart.config.options, dl = (opts.plugins && opts.plugins.datalabels) || {};
+    chart.$okRoom = !!dl.okRoom;
+    var names = marginNames(chart, dl);
+    var right = names.reduce(function (w, t) { return Math.max(w, textWidth(t, sansFont()) + 12); }, dl.okRight ? LAST_VALUE_ROOM_PX : 0);
+    var layout = opts.layout = opts.layout || {};
+    if (!right || (layout.padding !== undefined && typeof layout.padding !== "object")) return;
+    var padding = layout.padding = layout.padding || {};
+    if (!padding.right) padding.right = right;
+  }
+  function marginNames(chart, dl) {
+    if (!cartesian(chart)) return [];
+    return chart.config.data.datasets.map(function (ds, i) {
+      if (isReference(ds)) return ds.label || "";
+      if (!dl.okEnds) return "";
+      var last = lastIndex(ds.data || []);
+      return String(dl.formatter ? dl.formatter(ds.data[last], { chart: chart, dataset: ds, datasetIndex: i, dataIndex: last }) : ds.label || "");
+    }).filter(Boolean);
+  }
