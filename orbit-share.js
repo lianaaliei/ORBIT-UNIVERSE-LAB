@@ -347,3 +347,54 @@
     addShared(p, "link"); openViewer(p);
   }
   window.addEventListener("hashchange", checkHash);
+
+  /* ---------- project ideas ---------- */
+  var EXO_SRC = "https://exoplanetarchive.ipac.caltech.edu", SILSO = "https://www.sidc.be/SILSO/datafiles", GAIA = "https://gea.esac.esa.int/archive/", SDSS = "https://www.sdss.org", MPC = "https://minorplanetcenter.net";
+  var IDEAS = [
+    { level: "beginner", bundled: true, title: "Do bigger planets weigh more?", q: "How does an exoplanet's mass grow with its radius?", hyp: "Mass rises with radius, but the slope flattens for gas giants, which are puffed up rather than denser.", m: "Plot planet mass (pl_bmasse) against radius (pl_rade) on log axes. Compare the fitted slope for small and large planets.", ds: "Included: NASA exoplanets (Planetary Systems Composite Parameters)", url: EXO_SRC, x: "pl_rade", y: "pl_bmasse", chart: "scatter", log: true },
+    { level: "beginner", bundled: true, title: "How fast are we finding new worlds?", q: "How has the number of exoplanets discovered each year changed?", hyp: "Discoveries jump after space telescopes like Kepler (2009) and TESS (2018) start work.", m: "Make a histogram of discovery year (disc_year). Look for spikes and match them to missions.", ds: "Included: NASA exoplanets (Planetary Systems Composite Parameters)", url: EXO_SRC, x: "disc_year", y: "", chart: "histogram", log: false },
+    { level: "intermediate", bundled: true, title: "Do closer planets run hotter?", q: "How does a planet's equilibrium temperature depend on its orbital period?", hyp: "Temperature falls with period as roughly P^(−1/3), since distance grows as P^(2/3) and temperature as distance^(−1/2).", m: "Plot equilibrium temperature (pl_eqt) against orbital period (pl_orbper) on log axes and compare the slope with −0.33. Star temperature adds scatter.", ds: "Included: NASA exoplanets (Planetary Systems Composite Parameters)", url: EXO_SRC, x: "pl_orbper", y: "pl_eqt", chart: "scatter", log: true },
+    { level: "beginner", title: "Find the Sun's 11-year cycle", q: "How regularly does the number of sunspots rise and fall?", hyp: "Sunspot numbers peak about every 11 years.", m: "Download yearly mean sunspot numbers, plot them as a line against year, and measure the time between peaks.", ds: "SILSO yearly mean total sunspot number", url: SILSO },
+    { level: "intermediate", title: "Do quick solar cycles peak higher?", q: "Is there a link between a solar cycle's length and the height of its peak?", hyp: "Shorter cycles reach higher maximum sunspot numbers.", m: "From the SILSO cycle table, list each cycle's length and maximum. Plot maximum against length and fit a line.", ds: "SILSO solar cycle maxima and minima", url: SILSO },
+    { level: "beginner", title: "Build a colour–brightness diagram", q: "Do nearby stars fall into groups when plotted by colour and brightness?", hyp: "Most stars sit on a main sequence, with a smaller group of giants and white dwarfs apart from it.", m: "Query Gaia for stars within 100 pc with good parallaxes. Compute absolute G magnitude and plot it against BP−RP colour.", ds: "Gaia DR3 gaia_source (parallax, phot_g_mean_mag, bp_rp)", url: GAIA },
+    { level: "intermediate", title: "Do cluster stars move together?", q: "Do the stars of the Pleiades share a common motion across the sky?", hyp: "Cluster members bunch tightly in proper motion, apart from field stars.", m: "Query Gaia around the Pleiades (RA 56.75°, Dec 24.12°, 2° radius). Plot pmdec against pmra and pick out the clump.", ds: "Gaia DR3 gaia_source (pmra, pmdec, parallax)", url: GAIA },
+    { level: "intermediate", title: "Are fainter galaxies farther away?", q: "Do galaxies with higher redshift look fainter?", hyp: "Apparent magnitude rises (gets fainter) with redshift, as Hubble's law predicts.", m: "Pull a few thousand SDSS galaxy spectra with redshift and r-band magnitude. Plot magnitude against redshift and look at the trend and spread.", ds: "SDSS SpecObj and PhotoObj (z, petroMag_r)", url: SDSS },
+    { level: "beginner", title: "Spot the gaps in the asteroid belt", q: "Are asteroids spread evenly through the main belt?", hyp: "There are gaps where an asteroid's orbit would resonate with Jupiter's, such as 3:1 near 2.5 AU.", m: "Download orbital elements for numbered asteroids. Make a histogram of semi-major axis from 2 to 3.5 AU and find the dips.", ds: "Minor Planet Center MPCORB orbital elements", url: MPC },
+    { level: "intermediate", title: "Which methods find which planets?", q: "Do transit and radial-velocity surveys find different kinds of planets?", hyp: "Transits favour short-period planets; radial velocity finds more massive, longer-period ones.", m: "Download the full Planetary Systems Composite table. Compare period and mass for each discovery method with histograms or a scatter plot.", ds: "NASA Exoplanet Archive Planetary Systems Composite Parameters (full table)", url: EXO_SRC },
+  ];
+  var level = "all";
+  function renderIdeas() {
+    var list = O.clear($("st-ideas-list"));
+    IDEAS.filter(function (i) { return level === "all" || i.level === level; }).forEach(function (i) {
+      list.appendChild(h("article", { class: "x-gcard" }, [
+        h("div", { class: "x-gcard__meta" }, [h("span", { class: "x-label x-label--sim" }, i.level === "beginner" ? "Beginner" : "Intermediate"), i.bundled ? h("span", { class: "x-label x-label--real" }, "Data included") : null]),
+        h("h3", { text: i.title }),
+        h("p", { text: i.q }),
+        h("p", { text: "Hypothesis: " + i.hyp }),
+        h("p", { text: "Method: " + i.m }),
+        h("p", { class: "fineprint" }, ["Data: " + i.ds + " · ", h("a", { class: "link", href: i.url, target: "_blank", rel: "noopener", text: i.url.replace(/^https:\/\//, "").replace(/\/$/, "") })]),
+        h("button", { class: "btn", type: "button", style: "justify-self:start", onclick: function () { startIdea(i); } }, "Start this project"),
+      ]));
+    });
+  }
+  function startIdea(i) {
+    var p = Object.assign(S.blank(), { title: i.title, question: i.q, hypothesis: i.hyp, methodology: i.m + "\n\nData: " + i.ds + " (" + i.url + ")", status: "idea" });
+    if (i.bundled) Object.assign(p, { dataset: S.exoCSV(), dataset_name: S.EXO_NAME, xcol: i.x, ycol: i.y || "", chart_type: i.chart, logscale: i.log, status: "in_progress" });
+    S.open(p); S.markDirty();
+    O.say(msg, i.bundled ? "Project started with the NASA exoplanets loaded. Check the chart, write your results, then save." : "Project started. Download the data from " + i.url.replace(/^https:\/\//, "") + ", upload it as CSV, then save.", "good");
+    $("st-editor").scrollIntoView({ behavior: O.settings.still ? "auto" : "smooth" });
+  }
+  [].forEach.call(document.querySelectorAll("#st-ideas [data-level]"), function (b) {
+    b.addEventListener("click", function () {
+      level = b.getAttribute("data-level");
+      [].forEach.call(document.querySelectorAll("#st-ideas [data-level]"), function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      renderIdeas();
+    });
+  });
+  renderIdeas();
+  chip();
+
+  // Runs after ORBIT's own start, which already called O.api.load() on this API.
+  function boot() { checkHash(); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else setTimeout(boot, 0);
+})();
