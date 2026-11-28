@@ -128,3 +128,113 @@
     rows.sort(function (a, b) { return a.b.mag - b.b.mag; });
     return { samples: samples, dark: dark, limit: limit, minSun: minSun, rows: rows, lat: lat, lon: lon };
   }
+
+  /* ---------- UI ---------- */
+  var sel = $("sky-city"), latI = $("sky-lat"), lonI = $("sky-lon"), dateI = $("sky-date"), slider = $("sky-t"), msg = $("sky-msg");
+  sel.appendChild(h("option", { value: "", text: "Custom (enter latitude and longitude)" }));
+  CITIES.forEach(function (c, i) { sel.appendChild(h("option", { value: String(i), text: c[0] })); });
+  function setCity(i) { sel.value = String(i); latI.value = CITIES[i][1]; lonI.value = CITIES[i][2]; }
+  setCity(0);
+  var now = new Date(); if (now.getHours() < 6) now.setDate(now.getDate() - 1);
+  dateI.value = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+  function note(text, tone) { msg.textContent = text || ""; if (tone) msg.setAttribute("data-tone", tone); else msg.removeAttribute("data-tone"); }
+
+  function run() {
+    var lat = parseFloat(latI.value), lon = parseFloat(lonI.value);
+    if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180 || !dateI.value) { note("Enter a latitude from -90 to 90 and a longitude from -180 to 180, and pick a date.", "bad"); return; }
+    night = compute(lat, lon, dateI.value);
+    var w = night.dark, a = w[0].t, z = w[w.length - 1].t, out = O.clear($("sky-sum"));
+    function ro(k, v, n) { out.appendChild(h("div", { class: "x-readout" }, [h("span", { text: k }), h("b", { text: v }), n ? h("small", { text: n }) : null])); }
+    var label = night.limit === -18 ? "Astronomical" : night.limit === -12 ? "Nautical" : night.limit === -6 ? "Civil" : "No";
+    if (night.limit === 99) ro("Darkness", "None", "The Sun stays up all night here; showing its lowest point");
+    else { ro(label + " dusk", hm(a), day(a)); ro(label + " dawn", hm(z + STEP), day(z + STEP)); }
+    var mo = night.samples[Math.floor(night.samples.length / 2)].bodies[1].moon;
+    var pct = Math.round(mo.illum * 100), phase = pct < 3 ? "New Moon" : pct > 97 ? "Full Moon" : (mo.waxing ? "Waxing " : "Waning ") + (pct < 47 ? "crescent" : pct <= 53 ? (mo.waxing ? "first quarter" : "last quarter") : "gibbous");
+    ro("Moon", phase, pct + "% lit at midnight" + (pct > 60 ? "; its glare hides faint objects" : ""));
+    ro("Visible above 10°", String(night.rows.length), "of " + (TARGETS.length + 8) + " targets");
+    note(night.limit === -18 ? "" : night.limit === 99 ? "No true night on this date at this latitude." : "The Sun never gets 18° below the horizon tonight, so this uses the darkest window (Sun below " + -night.limit + "°).");
+    var tb = O.clear($("sky-rows"));
+    if (!night.rows.length) tb.appendChild(h("tr", null, h("td", { colspan: "6", class: "muted", text: "Nothing from the list climbs above 10° in darkness." })));
+    night.rows.forEach(function (r) {
+      var sub = r.b.moon ? phase + ", " + pct + "% lit" : r.b.type;
+      tb.appendChild(h("tr", null, [
+        h("th", { scope: "row" }, [r.b.name, h("small", { text: sub })]),
+        h("td", { text: hm(r.t) }), h("td", { class: "num", text: Math.round(r.alt) + "°" }),
+        h("td", { text: compass(r.az) + " (" + Math.round(r.az) + "°)" }),
+        h("td", { class: "num", text: (r.b.mag < 0 ? "−" : "") + Math.abs(r.b.mag).toFixed(1) }), h("td", { text: r.b.use })
+      ]));
+    });
+    slider.max = String(w.length - 1);
+    var mid = night.samples.findIndex(function (s) { return new Date(s.t).getHours() === 22; });
+    var di = w.indexOf(night.samples[mid]);
+    slider.value = String(di >= 0 ? di : Math.floor((w.length - 1) / 2));
+    draw();
+  }
+
+  /* ---------- polar chart ---------- */
+  var cv = $("sky-chart"), stage = $("sky-stage"), ctx = cv.getContext("2d"), S = 0;
+  stage.style.aspectRatio = "1"; stage.style.maxHeight = "560px"; stage.style.width = "100%"; stage.style.marginInline = "auto";
+  function resize() {
+    var r = stage.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    S = Math.min(r.width, r.height || r.width); if (!S) return;
+    cv.width = Math.round(S * dpr); cv.height = Math.round(S * dpr); cv.style.width = S + "px"; cv.style.height = S + "px"; cv.style.margin = "0 auto";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function draw() {
+    if (!night) return;
+    if (!S) resize(); if (!S) return;
+    var s = night.dark[+slider.value] || night.dark[0], c = S / 2, rad = c - 26;
+    $("sky-t-o").textContent = hm(s.t);
+    ctx.clearRect(0, 0, S, S);
+    ctx.strokeStyle = "rgba(160,180,230,0.28)"; ctx.lineWidth = 1;
+    [0, 30, 60].forEach(function (alt) { ctx.beginPath(); ctx.arc(c, c, rad * (90 - alt) / 90, 0, 2 * Math.PI); ctx.stroke(); });
+    ctx.beginPath(); ctx.moveTo(c - rad, c); ctx.lineTo(c + rad, c); ctx.moveTo(c, c - rad); ctx.lineTo(c, c + rad); ctx.stroke();
+    ctx.fillStyle = "#c9d4f5"; ctx.font = "500 13px Geist, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    [["N", 0], ["E", 90], ["S", 180], ["W", 270]].forEach(function (p) { ctx.fillText(p[0], c - (rad + 14) * sin(p[1]), c - (rad + 14) * cos(p[1])); });
+    ctx.font = "12px Geist, sans-serif"; ctx.textAlign = "left";
+    s.bodies.forEach(function (b, k) {
+      var a = s.pos[k]; if (b.sun || a.alt < 0) return;
+      var r = rad * (90 - a.alt) / 90, x = c - r * sin(a.az), y = c - r * cos(a.az);
+      var size = b.moon ? 7 : Math.max(1.6, 4.6 - 0.7 * b.mag);
+      ctx.fillStyle = b.moon ? "#f4ecd0" : b.type === "Planet" ? "#ffd592" : b.type === "Star" ? "#eef3ff" : "#9fe9f2";
+      ctx.globalAlpha = a.alt < 10 ? 0.45 : 1;
+      if (b.type === "Star" || b.moon || b.type === "Planet") { ctx.beginPath(); ctx.arc(x, y, size, 0, 2 * Math.PI); ctx.fill(); }
+      else { ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(x, y, 4, 0, 2 * Math.PI); ctx.stroke(); }
+      if (b.mag < 1.5 || b.type !== "Star") { ctx.fillStyle = "rgba(220,228,250,0.85)"; ctx.fillText(b.name.replace(/ \(M\d+\)/, ""), x + size + 4, y); }
+      ctx.globalAlpha = 1;
+    });
+    ctx.fillStyle = "rgba(201,212,245,0.7)"; ctx.textAlign = "left"; ctx.fillText("Centre: overhead · edge: horizon · rings at 30° and 60°", 10, S - 10);
+  }
+
+  /* ---------- events ---------- */
+  sel.addEventListener("change", function () { if (sel.value !== "") { setCity(+sel.value); note(""); run(); } });
+  [latI, lonI].forEach(function (i) { i.addEventListener("change", function () { sel.value = ""; run(); }); });
+  dateI.addEventListener("change", run);
+  slider.addEventListener("input", draw);
+  $("sky-geo").addEventListener("click", function () {
+    if (!navigator.geolocation) { note("This browser can't share its location. Pick a city or type your latitude and longitude.", "bad"); return; }
+    note("Asking your browser for your location…");
+    navigator.geolocation.getCurrentPosition(function (p) {
+      sel.value = ""; latI.value = p.coords.latitude.toFixed(2); lonI.value = p.coords.longitude.toFixed(2);
+      note("Using your location: " + latI.value + "°, " + lonI.value + "°.", "good"); run();
+    }, function (e) {
+      note(e && e.code === 1 ? "Location is blocked for this page, which is fine: pick the nearest city or type your latitude and longitude." : "Couldn't get your location just now. Pick a city or type your latitude and longitude.", "bad");
+    }, { timeout: 10000, maximumAge: 6e5 });
+  });
+  if (window.ResizeObserver) new ResizeObserver(function () { resize(); draw(); }).observe(stage);
+  O.on("route", function (r) { if (r.view === "lab" && r.sub === "sky") { if (!night) run(); else { resize(); draw(); } } });
+  if (O.route && O.route.sub === "sky") run();
+  /* engine hook for the Next events card: Moon-Sun elongation (0 new, 180 full) at time t */
+  O.skyEngine = {
+    moonElong: function (t) {
+      var d = dayNum(t), s = sunPos(d);
+      var N = 125.1228 - 0.0529538083 * d, w = 318.0634 + 0.1643573223 * d, M = rev(115.3654 + 13.0649929509 * d);
+      var o = orbit(N, 5.1454, w, 60.2666, 0.0549, M);
+      var Lm = rev(N + w + M), D = Lm - s.L, Ms = s.M;
+      var lon = o.lon - 1.274 * sin(M - 2 * D) + 0.658 * sin(2 * D) - 0.186 * sin(Ms) - 0.059 * sin(2 * M - 2 * D) - 0.057 * sin(M - 2 * D + Ms) + 0.053 * sin(M + 2 * D) + 0.046 * sin(2 * D - Ms) + 0.041 * sin(M - Ms) - 0.035 * sin(D) - 0.031 * sin(M + Ms);
+      return rev(lon - s.lon);
+    },
+    illum: function (t) { var d = dayNum(t); return moon(d, sunPos(d)).illum; },
+  };
+  O.emit("sky-engine", O.skyEngine);
+})();
