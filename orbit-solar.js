@@ -307,3 +307,59 @@
     if (++cardTick % 6 === 0 || !st.playing) updateCard();
     if (st.playing) raf = requestAnimationFrame(loop); else last = 0;
   }
+
+  /* ---------- mode and controls ---------- */
+  function setMode() {
+    var want3d = !O.settings.low && init3D();
+    st.mode = want3d ? "3d" : "2d";
+    if (three) three.canvas.style.display = want3d ? "" : "none";
+    c2.style.display = want3d ? "none" : "";
+    $("solar-mode").textContent = want3d ? "3D view" : O.settings.low ? "2D view (low bandwidth)" : "2D view (3D unavailable)";
+    resize(); render();
+  }
+  function setPlaying(on) { st.playing = on; $("solar-play").textContent = on ? "Pause" : "Play"; $("solar-play").setAttribute("aria-label", on ? "Pause simulation" : "Play simulation"); last = 0; render(); }
+  function togglePlay() { setPlaying(!st.playing); }
+  $("solar-play").addEventListener("click", togglePlay);
+  $("solar-today").addEventListener("click", function () { st.days = (Date.now() - J2000) / 86400000; updateCard(); render(); });
+  $("solar-reset").addEventListener("click", function () { st.cam = { th: 0.6, ph: 1.05, d: defaultDist() }; st.pan = { x: 0, y: 0 }; st.zoom2d = 1; render(); });
+  O.rangeLabel($("solar-speed"), $("solar-speed-o"), function (v) {
+    st.speed = Math.pow(10, -1 + 4.6 * v / 100);
+    var s = st.speed;
+    return (s >= 365 ? O.fmt(s / 365.25, 1) + " yr" : O.fmt(s, s < 1 ? 2 : 0) + " days") + "/s";
+  });
+  O.rangeLabel($("solar-size"), $("solar-size-o"), function (v) {
+    st.exag = Math.round(Math.pow(10, v / 25));
+    render();
+    return st.exag.toLocaleString("en-US") + "×";
+  });
+  function setScale(tr) {
+    st.trueScale = tr;
+    $("solar-log").setAttribute("aria-pressed", tr ? "false" : "true");
+    $("solar-true").setAttribute("aria-pressed", tr ? "true" : "false");
+    $("solar-scale-note").textContent = tr
+      ? "True scale: distances are proportional (1 AU = 10 units). The inner planets crowd the Sun; zoom in to see them."
+      : "Log scale squeezes the outer planets in so all eight fit. Distances are not to scale.";
+    st.cam.d = defaultDist(); st.zoom2d = 1; st.pan = { x: 0, y: 0 };
+    rebuildOrbits(); render();
+  }
+  $("solar-log").addEventListener("click", function () { setScale(false); });
+  $("solar-true").addEventListener("click", function () { setScale(true); });
+  var list = $("solar-list");
+  P.forEach(function (p, k) {
+    list.appendChild(h("button", { class: "btn", type: "button", onclick: function () { select(k); } }, [h("span", { style: "width:8px;height:8px;border-radius:50%;background:" + p.css }), p.n]));
+  });
+
+  if (window.ResizeObserver) new ResizeObserver(function () { if (st.visible) { resize(); render(); } }).observe(stage);
+  O.on("route", function (r) {
+    st.visible = r.view === "lab" && r.sub === "solar";
+    if (st.visible) {
+      if (!st.inited) { st.inited = true; setPlaying(st.playing); setMode(); }
+      else { resize(); render(); }
+    }
+  });
+  O.on("settings", function (S) {
+    if (S.still && st.playing) setPlaying(false);
+    if (st.inited) setMode();
+  });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) { last = 0; render(); } });
+})();
