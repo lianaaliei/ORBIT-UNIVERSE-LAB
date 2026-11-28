@@ -84,3 +84,88 @@
     }
     // planet for slingshot
     if (s.sling) {
+      ctx.strokeStyle = "rgba(155,123,255,0.25)"; ctx.beginPath(); ctx.arc(cx, cy, PLANET.R * k, 0, 6.283); ctx.stroke();
+      var q = planetAt(b.t);
+      ctx.fillStyle = "#b49cff"; ctx.beginPath(); ctx.arc(X(q.x), Y(q.y), Math.max(4, PLANET.hitR * k), 0, 6.283); ctx.fill();
+    }
+    // trail
+    var tr = b.trail, n = tr.length / 2;
+    if (n > 1) {
+      ctx.lineWidth = 1.8;
+      for (var i = 1; i < n; i++) {
+        ctx.strokeStyle = "rgba(95,227,240," + (0.08 + 0.85 * i / n).toFixed(3) + ")";
+        ctx.beginPath(); ctx.moveTo(X(tr[2 * i - 2]), Y(tr[2 * i - 1])); ctx.lineTo(X(tr[2 * i]), Y(tr[2 * i + 1])); ctx.stroke();
+      }
+    }
+    // star
+    var sr = Math.max(5, STAR_R * k) * (0.8 + Math.log10(s.M / 200) * 0.4);
+    var gr = ctx.createRadialGradient(cx, cy, 0, cx, cy, sr * 3.2);
+    gr.addColorStop(0, "rgba(255,240,200,1)"); gr.addColorStop(0.3, "rgba(255,200,110,0.7)"); gr.addColorStop(1, "rgba(255,160,60,0)");
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(cx, cy, sr * 3.2, 0, 6.283); ctx.fill();
+    // satellite and velocity arrow
+    var sx = X(b.x), sy = Y(b.y);
+    ctx.fillStyle = b.end ? "#f1555b" : "#ffffff";
+    ctx.beginPath(); ctx.arc(sx, sy, 4.5, 0, 6.283); ctx.fill();
+    if (!b.end) {
+      ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + b.vx * 9, sy - b.vy * 9); ctx.stroke();
+    }
+  }
+  var raf = 0, tick = 0;
+  function loop() {
+    raf = 0;
+    if (!s.visible) return;
+    if (s.playing && !b.end) {
+      for (var i = 0; i < s.warp; i++) { step(); if (b.end) break; }
+      b.trail.push(b.x, b.y);
+      if (b.trail.length > 4000) b.trail.splice(0, b.trail.length - 4000);
+      if (++tick % 5 === 0 || b.end) readouts();
+    }
+    draw();
+    if (s.playing && !b.end) raf = requestAnimationFrame(loop);
+  }
+  function kick() { if (!raf && s.visible) raf = requestAnimationFrame(loop); }
+  function setPlaying(on) { s.playing = on; $("mech-play").textContent = on ? "Pause" : "Play"; kick(); }
+
+  function sync() {
+    $("mech-m").value = s.M; $("mech-r").value = s.r0; $("mech-v").value = s.v0;
+    labels();
+  }
+  function labels() {
+    $("mech-m-o").textContent = O.fmt(s.M, 0);
+    $("mech-r-o").textContent = O.fmt(s.r0, 0);
+    $("mech-v-o").textContent = s.v0.toFixed(2) + " (circ " + Math.sqrt(s.M / s.r0).toFixed(2) + ", esc " + Math.sqrt(2 * s.M / s.r0).toFixed(2) + ")";
+    $("mech-speed-o").textContent = s.warp + "×";
+  }
+  [["mech-m", "M"], ["mech-r", "r0"], ["mech-v", "v0"]].forEach(function (p) {
+    $(p[0]).addEventListener("input", function (e) { s[p[1]] = Number(e.target.value); labels(); reset(); kick(); });
+  });
+  $("mech-speed").addEventListener("input", function (e) { s.warp = Number(e.target.value); labels(); });
+  var PRE = {
+    circular: function () { s.M = 1000; s.r0 = 120; s.v0 = Math.sqrt(1000 / 120); s.sling = false; },
+    ellipse: function () { s.M = 1000; s.r0 = 80; s.v0 = Math.sqrt(1000 / 80) * 1.22; s.sling = false; },
+    escape: function () { s.M = 1000; s.r0 = 100; s.v0 = 1.08 * Math.sqrt(2000 / 100); s.sling = false; },
+    slingshot: function () { s.M = 1000; s.r0 = 90; s.v0 = 4.06; s.sling = true; },
+  };
+  [].forEach.call(document.querySelectorAll("[data-preset]"), function (btn) {
+    btn.addEventListener("click", function () {
+      var name = btn.getAttribute("data-preset");
+      PRE[name]();
+      [].forEach.call(document.querySelectorAll("[data-preset]"), function (x) { x.setAttribute("aria-pressed", x === btn ? "true" : "false"); });
+      sync(); reset();
+      if (!s.playing) setPlaying(true); else kick();
+    });
+  });
+  $("mech-play").addEventListener("click", function () { if (b.end) reset(); setPlaying(!s.playing); });
+  $("mech-restart").addEventListener("click", function () { reset(); kick(); });
+  $("mech-clear").addEventListener("click", function () { b.trail = [b.x, b.y]; draw(); });
+
+  if (window.ResizeObserver) new ResizeObserver(function () { if (s.visible) { resize(); draw(); } }).observe(stage);
+  O.on("route", function (r) {
+    s.visible = r.view === "lab" && r.sub === "orbits";
+    if (!s.visible) return;
+    if (!s.inited) { s.inited = true; PRE.circular(); sync(); resize(); reset(); setPlaying(s.playing); }
+    else { resize(); draw(); kick(); }
+  });
+  O.on("settings", function (S) { if (S.still && s.playing && s.inited) setPlaying(false); });
+})();
