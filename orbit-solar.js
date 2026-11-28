@@ -79,3 +79,231 @@
     stage.insertBefore(cv, labels);
     var scene = new T.Scene();
     var camera = new T.PerspectiveCamera(50, 1, 0.05, 6000);
+    scene.add(new T.AmbientLight(0xffffff, 0.22));
+    var light = new T.PointLight(0xfff2dd, 1.7, 0); scene.add(light);
+    // sun
+    var sun = new T.Mesh(new T.SphereGeometry(1, 48, 32), new T.MeshBasicMaterial({ color: 0xffd27a }));
+    scene.add(sun);
+    var gc = document.createElement("canvas"); gc.width = gc.height = 128;
+    var g = gc.getContext("2d"), grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grad.addColorStop(0, "rgba(255,230,160,1)"); grad.addColorStop(0.25, "rgba(255,190,90,0.55)"); grad.addColorStop(1, "rgba(255,150,60,0)");
+    g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
+    var glow = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(gc), transparent: true, depthWrite: false, blending: T.AdditiveBlending }));
+    scene.add(glow);
+    // background stars
+    var sg = new T.BufferGeometry(), pts = [], r = O.rng(3);
+    for (var i = 0; i < 1500; i++) {
+      var u = r() * 2 - 1, t = r() * Math.PI * 2, s = Math.sqrt(1 - u * u), R = 2500;
+      pts.push(R * s * Math.cos(t), R * u, R * s * Math.sin(t));
+    }
+    sg.setAttribute("position", new T.Float32BufferAttribute(pts, 3));
+    scene.add(new T.Points(sg, new T.PointsMaterial({ color: 0xcfd8ff, size: 2, sizeAttenuation: false })));
+    // planets and orbits
+    var meshes = P.map(function (p) {
+      var m = new T.Mesh(new T.SphereGeometry(1, 32, 20), new T.MeshStandardMaterial({ color: p.c, roughness: 0.85, metalness: 0, emissive: p.c, emissiveIntensity: 0.08 }));
+      scene.add(m);
+      if (p.ring) {
+        var ring = new T.Mesh(new T.RingGeometry(1.25, 2.3, 64), new T.MeshBasicMaterial({ color: 0xd9c690, side: T.DoubleSide, transparent: true, opacity: 0.55 }));
+        ring.rotation.x = -Math.PI / 2 + 0.47;
+        m.add(ring);
+      }
+      var lg = new T.BufferGeometry();
+      lg.setAttribute("position", new T.Float32BufferAttribute(new Float32Array(257 * 3), 3));
+      var line = new T.Line(lg, new T.LineBasicMaterial({ color: 0x7f9cff, transparent: true, opacity: 0.32 }));
+      scene.add(line);
+      return { mesh: m, line: line };
+    });
+    three = { T: T, renderer: renderer, scene: scene, camera: camera, sun: sun, glow: glow, meshes: meshes, canvas: cv };
+    bindPointer(cv);
+    rebuildOrbits();
+    return true;
+  }
+  function toScene(v) { return { x: v.x, y: v.z, z: -v.y }; } // ecliptic → three (y up)
+  function rebuildOrbits() {
+    if (!three) return;
+    P.forEach(function (p, k) {
+      var arr = three.meshes[k].line.geometry.attributes.position;
+      for (var j = 0; j <= 256; j++) {
+        var q = toScene(map(posAtE(p, (j / 256) * Math.PI * 2)));
+        arr.setXYZ(j, q.x, q.y, q.z);
+      }
+      arr.needsUpdate = true;
+      three.meshes[k].line.geometry.computeBoundingSphere();
+    });
+  }
+
+  /* ---------- camera and input ---------- */
+  function camPos() {
+    var c = st.cam;
+    return { x: c.d * Math.sin(c.ph) * Math.cos(c.th), y: c.d * Math.cos(c.ph), z: c.d * Math.sin(c.ph) * Math.sin(c.th) };
+  }
+  var ptrs = {}, drag = null;
+  function bindPointer(el) {
+    el.addEventListener("pointerdown", function (e) {
+      el.setPointerCapture && el.setPointerCapture(e.pointerId);
+      ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+      drag = { x: e.clientX, y: e.clientY, moved: 0, pinch: null };
+    });
+    el.addEventListener("pointermove", function (e) {
+      if (!ptrs[e.pointerId]) return;
+      var prev = ptrs[e.pointerId]; ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var ids = Object.keys(ptrs);
+      if (ids.length >= 2) {
+        var a = ptrs[ids[0]], b = ptrs[ids[1]], dist = Math.hypot(a.x - b.x, a.y - b.y);
+        if (drag.pinch) zoom(drag.pinch / dist);
+        drag.pinch = dist; drag.moved += 10;
+      } else {
+        var dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+        drag.moved += Math.abs(dx) + Math.abs(dy);
+        if (st.mode === "3d") { st.cam.th += dx * 0.006; st.cam.ph = Math.min(Math.PI - 0.05, Math.max(0.05, st.cam.ph - dy * 0.006)); }
+        else { st.pan.x += dx; st.pan.y += dy; }
+        render();
+      }
+    });
+    function up(e) {
+      var was = ptrs[e.pointerId]; delete ptrs[e.pointerId];
+      if (drag && was && drag.moved < 8 && Object.keys(ptrs).length === 0) pick(e.clientX, e.clientY);
+      if (!Object.keys(ptrs).length) drag = null; else if (drag) drag.pinch = null;
+    }
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", function (e) { delete ptrs[e.pointerId]; drag = null; });
+    el.addEventListener("wheel", function (e) { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
+    el.addEventListener("keydown", function (e) {
+      var k = e.key, used = true;
+      if (k === "ArrowLeft") st.mode === "3d" ? (st.cam.th -= 0.1) : (st.pan.x += 20);
+      else if (k === "ArrowRight") st.mode === "3d" ? (st.cam.th += 0.1) : (st.pan.x -= 20);
+      else if (k === "ArrowUp") st.mode === "3d" ? (st.cam.ph = Math.max(0.05, st.cam.ph - 0.1)) : (st.pan.y += 20);
+      else if (k === "ArrowDown") st.mode === "3d" ? (st.cam.ph = Math.min(Math.PI - 0.05, st.cam.ph + 0.1)) : (st.pan.y -= 20);
+      else if (k === "+" || k === "=") zoom(0.85);
+      else if (k === "-" || k === "_") zoom(1.18);
+      else if (k === " ") togglePlay();
+      else used = false;
+      if (used) { e.preventDefault(); render(); }
+    });
+  }
+  st.pan = { x: 0, y: 0 }; st.zoom2d = 1;
+  function zoom(f) {
+    if (st.mode === "3d") st.cam.d = Math.min(3000, Math.max(4, st.cam.d * f));
+    else st.zoom2d = Math.min(60, Math.max(0.2, st.zoom2d / f));
+    render();
+  }
+  bindPointer(c2);
+
+  /* ---------- screen projection, shared by labels and picking ---------- */
+  var screen = [];
+  function pick(cx, cy) {
+    var rect = stage.getBoundingClientRect(), x = cx - rect.left, y = cy - rect.top, best = -1, bd = 30;
+    screen.forEach(function (s, k) { if (!s) return; var d = Math.hypot(s.x - x, s.y - y) - s.r; if (d < bd) { bd = d; best = k; } });
+    select(best >= 0 ? best : null);
+  }
+
+  /* ---------- info card ---------- */
+  function dateStr(days) { return new Date(J2000 + days * 86400000).toISOString().slice(0, 10); }
+  function select(k) {
+    st.sel = k;
+    O.clear(card);
+    if (k == null) { card.hidden = true; render(); return; }
+    var p = P[k];
+    card.hidden = false;
+    card.appendChild(h("h4", null, [h("span", { text: p.n }), h("button", { class: "x-close", type: "button", "aria-label": "Close planet card", onclick: function () { select(null); } }, "×")]));
+    var dl = h("dl");
+    function row(a, b, id) { dl.appendChild(h("dt", { text: a })); dl.appendChild(h("dd", { text: b, id: id })); }
+    row("Mass", O.fmt(p.m) + "×10²⁴ kg (" + O.fmt(p.m / 5.97, 3) + " Earths)");
+    row("Radius", O.fmt(p.R, 0) + " km");
+    row("Day length", p.day);
+    row("Known moons", String(p.moons));
+    row("Orbit", p.a + " AU · " + p.P + " yr · e " + p.e);
+    row("From the Sun now", "", "solar-card-r");
+    row("Simulated date", "", "solar-card-d");
+    card.appendChild(dl);
+    card.appendChild(h("p", { class: "fineprint", text: "Facts: NASA planetary fact sheet. Position: simulated." }));
+    updateCard();
+    render();
+  }
+  function updateCard() {
+    if (st.sel == null) return;
+    var v = pos(P[st.sel], st.days), r = Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+    var a = $("solar-card-r"), d = $("solar-card-d");
+    if (a) a.textContent = r.toFixed(3) + " AU";
+    if (d) d.textContent = dateStr(st.days);
+  }
+
+  /* ---------- render ---------- */
+  var size = { w: 0, h: 0 };
+  function resize() {
+    var r = stage.getBoundingClientRect();
+    size.w = Math.max(1, r.width); size.h = Math.max(1, r.height);
+    if (three) { three.renderer.setSize(size.w, size.h, false); three.camera.aspect = size.w / size.h; three.camera.updateProjectionMatrix(); }
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    c2.width = size.w * dpr; c2.height = size.h * dpr;
+    c2.getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function render3D() {
+    var t = three, cp = camPos();
+    t.camera.position.set(cp.x, cp.y, cp.z); t.camera.lookAt(0, 0, 0);
+    var sr = sunRadius();
+    t.sun.scale.setScalar(sr); t.glow.scale.setScalar(sr * 5);
+    var V = new t.T.Vector3();
+    screen = [];
+    P.forEach(function (p, k) {
+      var q = toScene(map(pos(p, st.days))), m = t.meshes[k].mesh, rad = pRadius(p);
+      m.position.set(q.x, q.y, q.z); m.scale.setScalar(Math.max(rad, 1e-4));
+      t.meshes[k].line.material.opacity = st.sel === k ? 0.85 : 0.3;
+      V.set(q.x, q.y, q.z).project(t.camera);
+      var vis = V.z < 1;
+      var sx = (V.x * 0.5 + 0.5) * size.w, sy = (-V.y * 0.5 + 0.5) * size.h;
+      var dist = Math.hypot(cp.x - q.x, cp.y - q.y, cp.z - q.z);
+      var pr = (rad / dist) * (size.h / 2) / Math.tan((t.camera.fov * D2R) / 2);
+      screen[k] = vis ? { x: sx, y: sy, r: Math.min(pr, 60) } : null;
+    });
+    t.renderer.render(t.scene, t.camera);
+  }
+  function render2D() {
+    var ctx = c2.getContext("2d"), W = size.w, H = size.h;
+    ctx.clearRect(0, 0, W, H);
+    var maxR = st.trueScale ? 310 : 105;
+    var k = (Math.min(W, H) / 2 / maxR) * 0.92 * st.zoom2d, cx = W / 2 + st.pan.x, cy = H / 2 + st.pan.y;
+    function tp(v) { var m = map(v); return { x: cx + m.x * k, y: cy - m.y * k }; }
+    ctx.lineWidth = 1;
+    P.forEach(function (p, i) {
+      ctx.strokeStyle = st.sel === i ? "rgba(140,170,255,0.85)" : "rgba(127,156,255,0.3)";
+      ctx.beginPath();
+      for (var j = 0; j <= 128; j++) { var q = tp(posAtE(p, (j / 128) * Math.PI * 2)); j ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }
+      ctx.stroke();
+    });
+    var sr = Math.max(4, sunRadius() * k);
+    var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, sr * 3);
+    g.addColorStop(0, "rgba(255,230,160,1)"); g.addColorStop(0.3, "rgba(255,190,90,0.6)"); g.addColorStop(1, "rgba(255,150,60,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, sr * 3, 0, 6.283); ctx.fill();
+    ctx.fillStyle = "#ffd27a"; ctx.beginPath(); ctx.arc(cx, cy, sr, 0, 6.283); ctx.fill();
+    screen = [];
+    P.forEach(function (p, i) {
+      var q = tp(pos(p, st.days)), r = pRadius(p) * k;
+      if (p.ring && r > 1.5) { ctx.strokeStyle = "rgba(217,198,144,0.6)"; ctx.lineWidth = Math.max(1, r * 0.5); ctx.beginPath(); ctx.ellipse(q.x, q.y, r * 1.9, r * 0.7, -0.4, 0, 6.283); ctx.stroke(); ctx.lineWidth = 1; }
+      ctx.fillStyle = p.css; ctx.beginPath(); ctx.arc(q.x, q.y, Math.max(r, 0.6), 0, 6.283); ctx.fill();
+      if (st.sel === i) { ctx.strokeStyle = "#5fe3f0"; ctx.beginPath(); ctx.arc(q.x, q.y, Math.max(r, 3) + 5, 0, 6.283); ctx.stroke(); }
+      screen[i] = { x: q.x, y: q.y, r: Math.min(r, 60) };
+    });
+  }
+  function placeLabels() {
+    P.forEach(function (p, k) {
+      var s = screen[k], el = labelEls[k];
+      if (!s || s.x < -20 || s.y < -20 || s.x > size.w + 20 || s.y > size.h + 20) { el.style.display = "none"; return; }
+      el.style.display = "";
+      el.style.transform = "translate(" + Math.round(s.x) + "px," + Math.round(s.y - Math.max(s.r, 3) - 6) + "px) translate(-50%,-100%)";
+      el.style.color = st.sel === k ? "#5fe3f0" : "";
+    });
+  }
+  var raf = 0, last = 0, cardTick = 0;
+  function render() { if (!raf && st.visible) raf = requestAnimationFrame(loop); }
+  function loop(t) {
+    raf = 0;
+    if (!st.visible) return;
+    var dt = last ? Math.min(0.1, (t - last) / 1000) : 0; last = t;
+    if (st.playing) st.days += dt * st.speed;
+    if (st.mode === "3d") render3D(); else render2D();
+    placeLabels();
+    $("solar-date").textContent = "Simulated date " + dateStr(st.days);
+    if (++cardTick % 6 === 0 || !st.playing) updateCard();
+    if (st.playing) raf = requestAnimationFrame(loop); else last = 0;
+  }
