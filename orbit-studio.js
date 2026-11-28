@@ -308,3 +308,91 @@
       var acts = [h("button", { class: "btn", type: "button", onclick: function () { openDetail(p.id); } }, "Read and comment (" + p.comments.length + ")")];
       if (p.mine) acts.push(h("button", { class: "btn", type: "button", onclick: function () { var mp = mine().find(function (x) { return x.id === p.id; }); if (mp) { load(mp); O.go("#/studio"); } } }, "Edit"));
       else acts.push(h("button", { class: "btn btn--danger", type: "button", onclick: function () { pendingReport = p.id; renderGallery(); } }, "Report"));
+      g.appendChild(h("article", { class: "x-gcard" }, [
+        h("div", { class: "x-gcard__meta" }, [h("span", { class: "x-status", "data-s": p.status, text: STATUS[p.status] }), h("span", { text: "by " + p.display_name }), h("span", { text: String(p.published_at || "").slice(0, 10) }),
+          p.mine ? h("span", { class: "chip" }, "Yours") : null, p.example ? h("span", { class: "chip" }, "Example") : null]),
+        h("h3", { text: p.title }),
+        p.question ? h("p", { text: p.question }) : null,
+        p.dataset_name ? h("p", { class: "fineprint", text: "Dataset: " + p.dataset_name }) : null,
+        h("div", { class: "x-row" }, acts),
+        pendingReport === p.id ? h("div", { class: "x-confirm" }, ["Hide this project from your gallery?",
+          h("button", { class: "btn", type: "button", onclick: function (e) { report(p.id, e.target); } }, "Yes, hide it"),
+          h("button", { class: "btn", type: "button", onclick: function () { pendingReport = null; renderGallery(); } }, "Cancel")]) : null,
+      ]));
+    });
+    if (O.share) O.share.renderShared(g);
+    if (openId) openDetail(openId, true);
+  }
+  function openDetail(id, quiet) {
+    var p = gallery().find(function (x) { return x.id === id; }), box = $("obs-detail");
+    if (!p) { openId = null; box.hidden = true; return; }
+    openId = id;
+    var draft = $("obs-comment") ? $("obs-comment").value : "";
+    O.clear(box); box.hidden = false;
+    box.appendChild(h("div", { class: "x-row", style: "justify-content:space-between" }, [h("h3", { text: p.title, style: "margin:0" }), h("button", { class: "x-close", type: "button", "aria-label": "Close project", onclick: function () { openId = null; box.hidden = true; } }, "×")]));
+    box.appendChild(h("p", { class: "fineprint", text: "By " + p.display_name + " · " + STATUS[p.status] + " · published " + String(p.published_at || "").slice(0, 10) }));
+    SECTIONS.forEach(function (s) { if (p[s[0]]) box.appendChild(h("div", null, [h("p", { style: "font-weight:500", text: s[1] }), h("p", { class: "sub", style: "white-space:pre-wrap", text: p[s[0]] })])); });
+    if (p.dataset && p.xcol) {
+      var pds = parseCSV(p.dataset);
+      var fig = h("figure", { class: "chart" }, [h("figcaption", { class: "chart__cap" }, [p.chart_type === "histogram" ? "Distribution of " + p.xcol : p.ycol + " against " + p.xcol, h("small", { text: (p.dataset_name || "Shared data") + (p.logscale ? " · log axes" : "") })]), h("div", { class: "chart__canvas" }, h("canvas", { id: "obs-chart", role: "img", "aria-label": "Chart of the project's data" }))]);
+      box.appendChild(fig);
+      detailChart = drawChart($("obs-chart"), detailChart, p, pds);
+      var ro = h("div", { class: "x-readouts" });
+      statsList(p, pds).forEach(function (r) { ro.appendChild(h("div", { class: "x-readout" }, [h("span", { text: r[0] }), h("b", { text: r[1] })])); });
+      box.appendChild(ro);
+    }
+    box.appendChild(h("h3", { text: "Comments (" + p.comments.length + ")" }));
+    var ul = h("ul", { class: "x-comments" });
+    p.comments.forEach(function (c) {
+      ul.appendChild(h("li", null, [h("b", { text: c.author + " · " + String(c.created_at).slice(0, 10) }), c.body,
+        c.mine ? h("button", { class: "btn btn--danger", type: "button", style: "margin-top:6px", onclick: function () { O.api.run("delete_comment", { project_id: p.id, id: c.id }).then(function () { O.say(omsg, "Comment deleted."); }); } }, "Delete") : null]));
+    });
+    if (!p.comments.length) ul.appendChild(h("li", { class: "sub" }, "No comments yet."));
+    box.appendChild(ul);
+    var ta = h("textarea", { class: "x-textarea", id: "obs-comment", maxlength: "1000", placeholder: "Ask a question or suggest a next step" });
+    ta.value = draft;
+    var who = h("input", { class: "x-input", id: "obs-name", maxlength: "40", placeholder: "Your name", autocomplete: "nickname" });
+    who.value = (O.api.name) || "";
+    var btn = h("button", { class: "x-cta", type: "button" }, "Post comment");
+    function post() {
+      var body = ta.value.trim();
+      if (!body) { O.say(omsg, "Write a comment first.", "bad"); ta.focus(); return; }
+      btn.disabled = true;
+      O.api.run("add_comment", { id: O.uid("c").toLowerCase(), project_id: p.id, body: body, author: who.value.trim() }).then(function (res) {
+        if (res.outcome === "refused") O.say(omsg, res.refusal, "bad");
+        else { O.say(omsg, "Comment posted.", "good"); ta.value = ""; }
+      }, function (e) { O.say(omsg, O.api.explain(e), "bad"); }).then(function () { btn.disabled = false; });
+    }
+    btn.addEventListener("click", post);
+    ta.addEventListener("keydown", function (e) { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); post(); } });
+    box.appendChild(h("div", { class: "x-field" }, [h("label", { for: "obs-name" }, "Name shown with your comment"), who]));
+    box.appendChild(h("div", { class: "x-field" }, [h("label", { for: "obs-comment" }, "Add a comment"), ta, h("small", { text: "Ctrl + Enter to post." })]));
+    box.appendChild(btn);
+    if (!quiet) { box.focus({ preventScroll: true }); box.scrollIntoView({ behavior: O.settings.still ? "auto" : "smooth", block: "start" }); }
+  }
+  function report(id, el) {
+    el.disabled = true;
+    O.api.run("report_project", { project_id: id }).then(function (res) {
+      if (res.outcome === "refused") O.say(omsg, res.refusal, "bad");
+      else { O.say(omsg, "Hidden from your gallery. Use Show reported projects to bring it back.", "good"); if (openId === id) { openId = null; $("obs-detail").hidden = true; } }
+    }, function (e) { O.say(omsg, O.api.explain(e), "bad"); }).then(function () { pendingReport = null; renderGallery(); });
+  }
+  function moderate(id, hide) {
+    O.api.run("moderate", { project_id: id, hidden: hide }).then(function (res) {
+      if (res.outcome === "refused") O.say(omsg, res.refusal, "bad"); else O.say(omsg, hide ? "Hidden from everyone but you." : "Visible again; its reports were cleared.", "good");
+    }, function (e) { O.say(omsg, O.api.explain(e), "bad"); });
+  }
+  $("obs-q").addEventListener("input", function (e) { filt.q = e.target.value.trim().toLowerCase(); renderGallery(); });
+  $("obs-status").addEventListener("change", function (e) { filt.status = e.target.value; renderGallery(); });
+  $("obs-sort").addEventListener("change", function (e) { filt.sort = e.target.value; renderGallery(); });
+  $("obs-restore").addEventListener("click", function () { O.api.run("clear_reports", {}).then(function () { O.say(omsg, "Reported projects are back in your gallery.", "good"); }); });
+  Object.assign(O.studio, {
+    open: function (p) { load(p); }, blank: blank, current: payload, mine: mine, exoCSV: exoCSV, EXO_NAME: EXO_NAME,
+    isDirty: function () { return dirty; }, markDirty: function () { dirty = true; }, msg: msg, refreshGallery: function () { renderGallery(); },
+  });
+
+  O.on("data", function () { renderList(); renderGallery(); });
+  O.on("data-error", function (t) { O.say(msg, t, "bad"); O.say(omsg, t, "bad"); });
+  load(blank());
+  renderGallery();
+})();
