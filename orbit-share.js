@@ -118,3 +118,232 @@
     }
     if (action === "set_progress") {
       var item = str(input.item, 80);
+      mem.progress = mem.progress.filter(function (i) { return i !== item; });
+      if (input.done) mem.progress.push(item);
+      persist(); return ok();
+    }
+    if (action === "set_visibility") {
+      var proj = mem.projects.find(function (x) { return x.id === input.id; });
+      if (!proj) return refuse("Save the project before publishing it.");
+      var vis = input.visibility === "public" ? "public" : "private";
+      var name = str(input.display_name, 40).trim();
+      if (vis === "public" && !name) return refuse("Add a display name to publish to the Observatory.");
+      proj.visibility = vis; proj.display_name = name || proj.display_name || "";
+      if (vis === "public") { proj.published_at = proj.published_at || now(); mem.name = name; }
+      persist(); return ok();
+    }
+    if (action === "add_comment") {
+      var body = str(input.body, 1000).trim();
+      if (!body) return refuse("Write a comment first.");
+      var target = find(input.project_id);
+      if (!target || target.visibility !== "public") return refuse("This project is no longer in the Observatory.");
+      var author = str(input.author, 40).trim() || mem.name || "Stargazer";
+      if (input.author) mem.name = author;
+      (mem.comments[target.id] = mem.comments[target.id] || []).push({ id: str(input.id, 64) || O.uid("c").toLowerCase(), author: author, body: body, created_at: now(), mine: true });
+      persist(); return ok();
+    }
+    if (action === "delete_comment") {
+      var list = mem.comments[input.project_id] || [];
+      mem.comments[input.project_id] = list.filter(function (c) { return c.id !== input.id; });
+      persist(); return ok();
+    }
+    if (action === "report_project") {
+      if (mem.reports.indexOf(input.project_id) < 0) mem.reports.push(str(input.project_id, 64));
+      persist(); return ok();
+    }
+    if (action === "clear_reports") { mem.reports = []; persist(); return ok(); }
+    return refuse("That action isn't available.");
+  }
+
+  /* ---------- the API: always this browser ---------- */
+  var base = O.api;
+  var api = {
+    data: null,
+    get available() { return true; },
+    get mode() { return storageOK ? "device" : "memory"; },
+    get name() { return mem.name; },
+    load: function () { return ok(); },
+    run: function (action, input) { return localRun(action, input); },
+    explain: base.explain,
+  };
+  O.api = api;
+
+  function chip() {
+    var c = $("st-save-state"), m = api.mode;
+    c.textContent = m === "device" ? "Saved in this browser" : "Not saved, export to keep";
+    c.classList.toggle("chip--solid", m === "memory");
+    if (O.studio.refreshGallery) O.studio.refreshGallery();
+  }
+
+  /* ---------- files ---------- */
+  function slug(t) { return (String(t || "orbit-project").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60)) || "orbit-project"; }
+  function readFile(input, cb) {
+    var f = input.files && input.files[0]; if (!f) return;
+    var r = new FileReader();
+    r.onload = function () { input.value = ""; var d; try { d = JSON.parse(String(r.result)); } catch (e) { cb(null, f.name); return; } cb(d, f.name); };
+    r.readAsText(f);
+  }
+  function projectFile(p) { return JSON.stringify({ orbit: "project", version: 1, exported_at: now(), project: p }, null, 2); }
+  function downloadProject(p) { O.download(slug(p.title) + ".orbit.json", projectFile(p), "application/json"); }
+
+  $("st-export-all").addEventListener("click", function () {
+    var d = api.data || {};
+    var out = { orbit: "projects", version: 1, exported_at: now(), projects: (S.mine() || []).map(function (p) { return normalize(p); }), progress: (d.progress || []).slice(), shared: mem.shared.slice() };
+    O.download("orbit-backup-" + now().slice(0, 10) + ".json", JSON.stringify(out, null, 2), "application/json");
+    O.say(msg, "Exported " + out.projects.length + " project" + (out.projects.length === 1 ? "" : "s") + " and your Learn progress.", "good");
+  });
+  $("st-import").addEventListener("click", function () { $("st-import-file").click(); });
+  $("st-import-file").addEventListener("change", function (e) {
+    readFile(e.target, function (d, name) { if (!d) { O.say(msg, name + " isn't valid JSON.", "bad"); return; } importAll(d); });
+  });
+  function importAll(d) {
+    var list = Array.isArray(d) ? d : d.orbit === "project" ? [d.project] : Array.isArray(d.projects) ? d.projects : d.title ? [d] : [];
+    var prog = Array.isArray(d.progress) ? d.progress.filter(function (i) { return typeof i === "string"; }) : [];
+    if (Array.isArray(d.shared)) { d.shared.forEach(function (s) { if (s && s.project) addShared(s.project, s.source || "file", true); }); persist(); }
+    if (!list.length && !prog.length) { O.say(msg, "No ORBIT projects found in that file.", "bad"); return; }
+    var saved = 0, failed = 0, btn = $("st-import"); btn.disabled = true;
+    O.say(msg, "Importing…");
+    var chain = Promise.resolve();
+    list.forEach(function (p) {
+      chain = chain.then(function () {
+        var n = normalize(p); delete n.dataset_omitted;
+        if (!n.title) { failed++; return; }
+        return api.run("save_project", n).then(function (res) { if (res && res.outcome === "saved") saved++; else failed++; }, function () { failed++; });
+      });
+    });
+    var have = ((api.data && api.data.progress) || []);
+    prog.filter(function (i) { return have.indexOf(i) < 0; }).forEach(function (i) {
+      chain = chain.then(function () { return api.run("set_progress", { item: i, done: true }).catch(function () {}); });
+    });
+    chain.then(function () {
+      btn.disabled = false;
+      O.say(msg, "Imported " + saved + " project" + (saved === 1 ? "" : "s") + (prog.length ? " and Learn progress" : "") + (failed ? ". " + failed + " couldn't be saved." : "."), failed ? "bad" : "good");
+    });
+  }
+
+  /* ---------- share links ---------- */
+  function sharePayload() {
+    var p = S.current();
+    if (!p.title) return null;
+    var n = normalize(p);
+    if (n.dataset.length > SHARE_MAX) { n.dataset = ""; n.dataset_omitted = true; n.xcol = n.ycol = ""; }
+    return n;
+  }
+  function encode(p) {
+    var q = Object.assign({}, p); delete q.id;
+    return LZ.compressToEncodedURIComponent(JSON.stringify({ v: 1, p: q }));
+  }
+  function decode(code) {
+    try { var o = JSON.parse(LZ.decompressFromEncodedURIComponent(code)); return o && o.p && o.p.title ? normalize(o.p, true) : null; } catch (e) { return null; }
+  }
+  $("st-share-link").addEventListener("click", function () {
+    var p = sharePayload();
+    if (!p) { O.say(msg, "Give the project a title first.", "bad"); $("st-title").focus(); return; }
+    var url = location.href.split("#")[0] + "#share=" + encode(p);
+    try { history.replaceState(null, "", url); } catch (e) { /* frame may block it */ }
+    var out = $("st-share-out"), field = $("st-share-url"), hint = $("st-share-hint");
+    out.hidden = false; field.value = url;
+    var note = p.dataset_omitted ? " The dataset is over 50 KB, so the link carries the write-up only; send the .orbit.json file for the data." : "";
+    function done(copied) {
+      hint.textContent = (copied ? "Copied. " : "Select the link to copy it. ") + "Anyone who opens it sees a read-only copy, no account needed." + note;
+      O.say(msg, copied ? "Share link copied." : "Share link ready below.", "good");
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function () { done(true); }, function () { field.select(); var c = false; try { c = document.execCommand("copy"); } catch (e) {} done(c); });
+    else { field.select(); var c = false; try { c = document.execCommand("copy"); } catch (e) {} done(c); }
+  });
+  $("st-share-url").addEventListener("focus", function (e) { e.target.select(); });
+  $("st-download-orbit").addEventListener("click", function () {
+    var p = S.current();
+    if (!p.title) { O.say(msg, "Give the project a title first.", "bad"); $("st-title").focus(); return; }
+    var n = normalize(p); delete n.dataset_omitted;
+    downloadProject(n); O.say(msg, "Downloaded " + slug(n.title) + ".orbit.json.", "good");
+  });
+  $("st-open-file").addEventListener("click", function () { $("st-open-input").click(); });
+  $("st-open-input").addEventListener("change", function (e) {
+    readFile(e.target, function (d, name) {
+      if (!d) { O.say(msg, name + " isn't valid JSON.", "bad"); return; }
+      if (d.orbit === "projects" || Array.isArray(d)) { importAll(d); return; }
+      var p = normalize(d.orbit === "project" ? d.project : d, true);
+      if (!p.title) { O.say(msg, "No ORBIT project found in " + name + ".", "bad"); return; }
+      addShared(p, "file"); openViewer(p);
+    });
+  });
+
+  /* ---------- Shared with me ---------- */
+  function addShared(p, source, quiet) {
+    var key = p.title + "|" + p.question.slice(0, 80);
+    mem.shared = mem.shared.filter(function (s) { return s.key !== key; });
+    mem.shared.unshift({ key: key, sid: O.uid("s").toLowerCase(), source: source, received_at: now(), project: p });
+    mem.shared = mem.shared.slice(0, 50);
+    if (!quiet) { persist(); if (S.refreshGallery) S.refreshGallery(); }
+  }
+  function renderShared(g) {
+    g.appendChild(h("div", { style: "grid-column:1/-1" }, [
+      h("h3", { text: "Shared with me" }),
+      h("p", { class: "fineprint", text: "Projects you opened from share links or .orbit.json files, kept " + (storageOK ? "in this browser." : "for this visit.") }),
+    ]));
+    if (!mem.shared.length) { g.appendChild(h("p", { class: "fineprint", style: "grid-column:1/-1", text: "Nothing shared with you yet. Open a share link, or use Open file in the Research Studio." })); return; }
+    mem.shared.forEach(function (s) {
+      var p = s.project;
+      g.appendChild(h("article", { class: "x-gcard" }, [
+        h("div", { class: "x-gcard__meta" }, [h("span", { class: "x-status", "data-s": p.status, text: { idea: "Idea", in_progress: "In progress", done: "Done" }[p.status] }), h("span", { text: (s.source === "link" ? "From a link" : "From a file") + " · " + String(s.received_at).slice(0, 10) })]),
+        h("h3", { text: p.title }),
+        p.question ? h("p", { text: p.question }) : null,
+        p.dataset_name ? h("p", { class: "fineprint", text: "Dataset: " + p.dataset_name }) : null,
+        h("div", { class: "x-row" }, [
+          h("button", { class: "btn", type: "button", onclick: function () { openViewer(p); } }, "Open"),
+          h("button", { class: "btn btn--danger", type: "button", onclick: function () { mem.shared = mem.shared.filter(function (x) { return x.sid !== s.sid; }); persist(); S.refreshGallery(); O.say(omsg, "Removed “" + p.title + "”."); } }, "Remove"),
+        ]),
+      ]));
+    });
+  }
+  O.share = { renderShared: renderShared };
+
+  /* ---------- read-only viewer ---------- */
+  var vChart = null;
+  var SECTIONS = [["question", "Question"], ["hypothesis", "Hypothesis"], ["methodology", "Method"], ["observations", "Observations"], ["results", "Results"]];
+  function closeViewer() { var b = $("sh-viewer"); b.hidden = true; if (vChart) { vChart.destroy(); vChart = null; } O.clear(b); }
+  function openViewer(p) {
+    if (O.route.view !== "studio") O.go("#/studio");
+    setTimeout(function () { renderViewer(p); }, 60);
+  }
+  function renderViewer(p) {
+    var box = $("sh-viewer");
+    if (vChart) { vChart.destroy(); vChart = null; }
+    O.clear(box); box.hidden = false;
+    box.appendChild(h("div", { class: "x-row", style: "justify-content:space-between" }, [h("span", { class: "x-label x-label--real" }, "Shared project · read-only"), h("button", { class: "x-close", type: "button", "aria-label": "Close shared project", onclick: closeViewer }, "×")]));
+    box.appendChild(h("h3", { text: p.title }));
+    SECTIONS.forEach(function (s) { if (p[s[0]]) box.appendChild(h("div", null, [h("p", { style: "font-weight:500", text: s[1] }), h("p", { class: "sub", style: "white-space:pre-wrap", text: p[s[0]] })])); });
+    if (p.dataset && p.xcol) {
+      var pds = S.parseCSV(p.dataset);
+      box.appendChild(h("figure", { class: "chart" }, [h("figcaption", { class: "chart__cap" }, [p.chart_type === "histogram" ? "Distribution of " + p.xcol : p.ycol + " against " + p.xcol, h("small", { text: (p.dataset_name || "Shared data") + (p.logscale ? " · log axes" : "") })]), h("div", { class: "chart__canvas" }, h("canvas", { id: "sh-chart", role: "img", "aria-label": "Chart of the shared project's data" }))]));
+      vChart = S.drawChart($("sh-chart"), null, p, pds);
+      var ro = h("div", { class: "x-readouts" });
+      S.statsList(p, pds).forEach(function (r) { ro.appendChild(h("div", { class: "x-readout" }, [h("span", { text: r[0] }), h("b", { text: r[1] })])); });
+      box.appendChild(ro);
+    } else if (p.dataset_omitted) box.appendChild(h("p", { class: "fineprint", text: "The dataset was over 50 KB, so the link carries the write-up only." }));
+    var imp = h("button", { class: "x-cta", type: "button" }, "Import to my Studio");
+    imp.addEventListener("click", function () {
+      imp.disabled = true;
+      var n = normalize(p, true); delete n.dataset_omitted;
+      api.run("save_project", n).then(function (res) {
+        if (res && res.outcome === "saved") {
+          var mine = (S.mine() || []).find(function (x) { return x.id === n.id; }) || n;
+          S.open(Object.assign({}, mine, { isNew: false })); closeViewer();
+          O.say(msg, "Imported “" + n.title + "” to your Studio.", "good");
+          $("st-editor").scrollIntoView({ behavior: O.settings.still ? "auto" : "smooth" });
+        } else { O.say(msg, (res && res.refusal) || "Couldn't import that project.", "bad"); imp.disabled = false; }
+      }, function (e) { O.say(msg, api.explain(e), "bad"); imp.disabled = false; });
+    });
+    box.appendChild(h("div", { class: "x-row" }, [imp, h("button", { class: "btn", type: "button", onclick: function () { downloadProject(Object.assign({}, p)); } }, "Download .orbit.json"), h("button", { class: "btn", type: "button", onclick: closeViewer }, "Close")]));
+    box.focus({ preventScroll: true });
+    box.scrollIntoView({ behavior: O.settings.still ? "auto" : "smooth", block: "start" });
+  }
+  function checkHash() {
+    var m = /[#&]share=([^&]+)/.exec(location.hash || "");
+    if (!m) return;
+    var p = decode(m[1]);
+    if (!p) { O.go("#/studio"); setTimeout(function () { O.say(msg, "That share link is damaged or incomplete. Ask for it again, or for the .orbit.json file.", "bad"); }, 80); return; }
+    addShared(p, "link"); openViewer(p);
+  }
+  window.addEventListener("hashchange", checkHash);
