@@ -174,3 +174,316 @@
             <div class="head"><p class="head__eyebrow">Quick launch</p><h2>Every tool, one tap away.</h2></div>
             <div class="x-tiles" id="tiles"></div>
           </section>
+
+          <section class="section" id="featured">
+            <div class="head">
+              <p class="head__eyebrow">Featured discoveries</p>
+              <h2>Four real milestones worth knowing.</h2>
+              <p class="head__sub">Swipe sideways for more.</p>
+            </div>
+            <div class="x-strip" id="featured-strip"></div>
+          </section>
+        </div>
+
+        <!-- COSMIC LABORATORY -->
+        <div class="x-view" id="view-lab" data-view="lab" hidden>
+          <section class="section">
+            <div class="head">
+              <p class="head__eyebrow">Cosmic Laboratory</p>
+              <h2>Five instruments for real physics.</h2>
+              <p class="head__sub">Each tool says which numbers are real and which are simulated.</p>
+            </div>
+            <nav class="x-subtabs" aria-label="Lab tools">
+              <a href="#/lab/solar" data-sub="solar">Solar System 3D</a>
+              <a href="#/lab/orbits" data-sub="orbits">Orbital Mechanics</a>
+              <a href="#/lab/exo" data-sub="exo">Exoplanet Explorer</a>
+              <a href="#/lab/bh" data-sub="bh">Black Hole Lab</a>
+              <a href="#/lab/sky" data-sub="sky">Sky Tonight</a>
+            </nav>
+          </section>
+
+          <!-- Solar system -->
+          <section class="section x-tool" id="tool-solar" data-sub="solar" aria-labelledby="solar-h">
+            <div class="head">
+              <p class="head__eyebrow">Tool 1 · Solar System simulator</p>
+              <h2 id="solar-h">The Sun and eight planets on Keplerian orbits.</h2>
+              <p class="head__sub">Drag to orbit, pinch or scroll to zoom, tap a planet for its card.</p>
+            </div>
+            <div class="x-labels">
+              <span class="x-label x-label--real">Real: orbital elements and planet facts (NASA fact sheets)</span>
+              <span class="x-label x-label--sim">Simulated: positions over time</span>
+              <span class="x-label x-label--art">Not to scale: sizes always; distances unless True scale is on</span>
+            </div>
+            <div class="x-grid2">
+              <div class="x-stage x-stage--solar" id="solar-stage">
+                <canvas id="solar-2d" tabindex="0" aria-label="Solar System view. Use arrow keys to rotate, plus and minus to zoom."></canvas>
+                <div id="solar-labels" aria-hidden="true"></div>
+                <div class="x-stage__hud">
+                  <span class="x-hudtag" id="solar-date">Simulated date</span>
+                  <span class="x-hudtag" id="solar-mode">3D</span>
+                </div>
+                <div class="x-infocard" id="solar-card" hidden></div>
+              </div>
+              <div class="x-panel x-controls">
+                <div class="x-row">
+                  <button class="x-cta" type="button" id="solar-play">Pause</button>
+                  <button class="btn" type="button" id="solar-today">Today</button>
+                  <button class="btn" type="button" id="solar-reset">Reset view</button>
+                </div>
+                <div class="x-field">
+                  <label for="solar-speed">Speed <output id="solar-speed-o">30 days/s</output></label>
+                  <input type="range" id="solar-speed" min="0" max="100" value="45" />
+                </div>
+                <div class="x-field">
+                  <span class="x-field__label">Distance scale</span>
+                  <div class="x-row" role="group" aria-label="Distance scale">
+                    <button class="btn" type="button" id="solar-log" aria-pressed="true">Log scale</button>
+                    <button class="btn" type="button" id="solar-true" aria-pressed="false">True scale</button>
+                  </div>
+                  <small id="solar-scale-note">Log scale squeezes the outer planets in so all eight fit.</small>
+                </div>
+                <div class="x-field">
+                  <label for="solar-size">Planet size exaggeration <output id="solar-size-o">1,000×</output></label>
+                  <input type="range" id="solar-size" min="0" max="100" value="75" />
+                  <small>At 1× planets are true size relative to distance, and too small to see.</small>
+                </div>
+                <div class="x-field">
+                  <span class="x-field__label">Planets</span>
+                  <div class="x-row" id="solar-list"></div>
+                </div>
+              </div>
+            </div>
+            <div class="x-limits">
+              <b>Limitations</b>
+              <ul>
+                <li>Each planet follows a fixed two-body Kepler ellipse from J2000 mean elements; planets do not pull on each other, and slow changes in the orbits are ignored.</li>
+                <li>Positions are good to a few degrees near today, and drift over centuries.</li>
+                <li>The Sun and planets are drawn far larger than real; moons, rings beyond Saturn's and dwarf planets are left out.</li>
+              </ul>
+            </div>
+          </section>
+
+          <!-- Orbital mechanics -->
+          <section class="section x-tool" id="tool-orbits" data-sub="orbits" aria-labelledby="mech-h" hidden>
+            <div class="head">
+              <p class="head__eyebrow">Tool 2 · Orbital Mechanics sandbox</p>
+              <h2 id="mech-h">Launch a satellite and watch gravity bend its path.</h2>
+              <p class="head__sub">Velocity-Verlet integration, G = 1, in simulation units.</p>
+            </div>
+            <div class="x-labels">
+              <span class="x-label x-label--sim">Simulated: scaled units, not a real system</span>
+              <span class="x-label x-label--real">Real: the equations</span>
+            </div>
+            <div class="x-grid2">
+              <div class="x-stage x-stage--mech" id="mech-stage">
+                <canvas id="mech-canvas" role="img" aria-label="Orbit sandbox: a star at the centre and a satellite with a trail"></canvas>
+                <div class="x-stage__hud"><span class="x-hudtag" id="mech-status">Bound orbit</span><span class="x-hudtag" id="mech-time">t = 0</span></div>
+              </div>
+              <div class="x-panel x-controls">
+                <div class="x-field">
+                  <span class="x-field__label">Presets</span>
+                  <div class="x-row" role="group" aria-label="Presets">
+                    <button class="btn" type="button" data-preset="circular">Circular orbit</button>
+                    <button class="btn" type="button" data-preset="ellipse">Ellipse</button>
+                    <button class="btn" type="button" data-preset="escape">Escape</button>
+                    <button class="btn" type="button" data-preset="slingshot">Slingshot</button>
+                  </div>
+                </div>
+                <div class="x-field"><label for="mech-m">Central mass M <output id="mech-m-o"></output></label><input type="range" id="mech-m" min="200" max="3000" step="10" value="1000" /></div>
+                <div class="x-field"><label for="mech-r">Start distance r <output id="mech-r-o"></output></label><input type="range" id="mech-r" min="40" max="260" step="1" value="120" /></div>
+                <div class="x-field"><label for="mech-v">Start speed v <output id="mech-v-o"></output></label><input type="range" id="mech-v" min="0" max="14" step="0.01" value="2.89" /><small>Sideways launch. Moving a slider restarts the run.</small></div>
+                <div class="x-field"><label for="mech-speed">Time warp <output id="mech-speed-o"></output></label><input type="range" id="mech-speed" min="1" max="40" step="1" value="8" /></div>
+                <div class="x-row">
+                  <button class="x-cta" type="button" id="mech-play">Pause</button>
+                  <button class="btn" type="button" id="mech-restart">Restart</button>
+                  <button class="btn" type="button" id="mech-clear">Clear trail</button>
+                </div>
+              </div>
+            </div>
+            <div class="x-readouts" id="mech-readouts" aria-live="polite"></div>
+            <div class="x-eq" aria-label="Equations used">
+              <div><math display="block"><msub><mi>v</mi><mtext>circ</mtext></msub><mo>=</mo><msqrt><mfrac><mrow><mi>G</mi><mi>M</mi></mrow><mi>r</mi></mfrac></msqrt><mspace width="1.5em"></mspace><msub><mi>v</mi><mtext>esc</mtext></msub><mo>=</mo><msqrt><mfrac><mrow><mn>2</mn><mi>G</mi><mi>M</mi></mrow><mi>r</mi></mfrac></msqrt></math></div>
+              <div><math display="block"><mi>ε</mi><mo>=</mo><mfrac><msup><mi>v</mi><mn>2</mn></msup><mn>2</mn></mfrac><mo>−</mo><mfrac><mrow><mi>G</mi><mi>M</mi></mrow><mi>r</mi></mfrac><mspace width="1.5em"></mspace><mi>a</mi><mo>=</mo><mo>−</mo><mfrac><mrow><mi>G</mi><mi>M</mi></mrow><mrow><mn>2</mn><mi>ε</mi></mrow></mfrac></math></div>
+              <div><math display="block"><mi mathvariant="bold">e</mi><mo>=</mo><mfrac><mrow><mo>(</mo><msup><mi>v</mi><mn>2</mn></msup><mo>−</mo><mfrac><mrow><mi>G</mi><mi>M</mi></mrow><mi>r</mi></mfrac><mo>)</mo><mi mathvariant="bold">r</mi><mo>−</mo><mo>(</mo><mi mathvariant="bold">r</mi><mo>·</mo><mi mathvariant="bold">v</mi><mo>)</mo><mi mathvariant="bold">v</mi></mrow><mrow><mi>G</mi><mi>M</mi></mrow></mfrac><mspace width="1.5em"></mspace><msup><mi>T</mi><mn>2</mn></msup><mo>=</mo><mfrac><mrow><mn>4</mn><msup><mi>π</mi><mn>2</mn></msup><msup><mi>a</mi><mn>3</mn></msup></mrow><mrow><mi>G</mi><mi>M</mi></mrow></mfrac></math></div>
+              <small>Velocity Verlet: x += v·dt + ½a·dt², then v += ½(a_old + a_new)·dt. It keeps energy steady over many orbits.</small>
+            </div>
+            <div class="x-limits">
+              <b>Limitations</b>
+              <ul>
+                <li>Units are scaled (G = 1), so the numbers show relationships, not real km/s.</li>
+                <li>The central mass is fixed in place. In Slingshot the planet moves on a fixed circle and is not pulled back by the satellite (a restricted three-body model), with slight softening near it.</li>
+                <li>A fixed time step adds small errors on very close passes; the star is a solid ball of radius 12.</li>
+              </ul>
+            </div>
+          </section>
+
+          <!-- Exoplanets -->
+          <section class="section x-tool" id="tool-exo" data-sub="exo" aria-labelledby="exo-h" hidden>
+            <div class="head">
+              <p class="head__eyebrow">Tool 3 · Exoplanet Explorer</p>
+              <h2 id="exo-h"><span id="exo-total">300</span> real worlds around other stars.</h2>
+              <p class="head__sub">Source: NASA Exoplanet Archive, pscomppars table, retrieved 2026-12-19.</p>
+            </div>
+            <div class="x-labels">
+              <span class="x-label x-label--real">Real: every value in the table and chart</span>
+              <span class="x-label x-label--sim">Simulated from real parameters: the light curve</span>
+            </div>
+            <div class="x-panel">
+              <div class="x-formgrid">
+                <div class="x-field"><label for="exo-q">Search</label><input class="x-input" id="exo-q" type="search" placeholder="Planet or star name" autocomplete="off" /></div>
+                <div class="x-field"><label for="exo-method">Discovery method</label><select class="x-select" id="exo-method"><option value="">All methods</option></select></div>
+                <div class="x-field"><label for="exo-rmin">Radius min (R⊕)</label><input class="x-input" id="exo-rmin" type="number" min="0" step="0.1" inputmode="decimal" placeholder="0" /></div>
+                <div class="x-field"><label for="exo-rmax">Radius max (R⊕)</label><input class="x-input" id="exo-rmax" type="number" min="0" step="0.1" inputmode="decimal" placeholder="25" /></div>
+                <div class="x-field"><label for="exo-sort">Sort by</label><select class="x-select" id="exo-sort"></select></div>
+              </div>
+              <div class="x-field">
+                <label for="exo-dist">Distance up to <output id="exo-dist-o">all</output></label>
+                <input type="range" id="exo-dist" min="0" max="100" value="100" />
+              </div>
+              <div class="x-row"><p class="fineprint" id="exo-count" aria-live="polite"></p><button class="btn" type="button" id="exo-reset">Clear filters</button></div>
+            </div>
+            <figure class="chart">
+              <figcaption class="chart__cap">Planet radius against orbital period, by discovery method<small>Log axes · radius in Earth radii, period in days · tap a dot to open it</small></figcaption>
+              <div class="chart__canvas chart__canvas--tall"><canvas id="exo-chart" role="img" aria-label="Scatter of planet radius against orbital period. Transit finds dominate short periods; small planets cluster between 1 and 4 Earth radii."></canvas></div>
+            </figure>
+            <div class="x-panel" id="exo-detail" hidden tabindex="-1"></div>
+            <div class="table-wrap">
+              <table id="exo-table">
+                <caption>Tap a planet's name for its details</caption>
+                <thead><tr id="exo-head"></tr></thead>
+                <tbody id="exo-body"></tbody>
+              </table>
+            </div>
+            <div class="x-row"><button class="btn" type="button" id="exo-more">Show 30 more</button></div>
+
+            <div class="x-panel" id="hz-panel">
+              <h3>Habitable-zone estimator</h3>
+              <p class="fineprint">Where could liquid water exist? Enter a star and an orbit, or load the selected planet.</p>
+              <div class="x-formgrid">
+                <div class="x-field"><label for="hz-teff">Star temperature (K)</label><input class="x-input" id="hz-teff" type="number" min="2000" max="50000" step="10" value="5772" inputmode="numeric" /></div>
+                <div class="x-field"><label for="hz-rs">Star radius (R☉)</label><input class="x-input" id="hz-rs" type="number" min="0.05" max="100" step="0.01" value="1" inputmode="decimal" /></div>
+                <div class="x-field"><label for="hz-a">Orbit distance (AU)</label><input class="x-input" id="hz-a" type="number" min="0.001" max="1000" step="0.001" value="1" inputmode="decimal" /></div>
+              </div>
+              <div class="x-row"><button class="btn" type="button" id="hz-use">Use selected planet</button><button class="btn" type="button" id="hz-earth">Reset to Sun and Earth</button></div>
+              <div class="x-hzbar" id="hz-bar" aria-hidden="true"><div class="x-hzbar__zone" id="hz-zone"></div><div class="x-hzbar__pin" id="hz-pin"></div></div>
+              <div class="x-readouts" id="hz-out" aria-live="polite"></div>
+            </div>
+            <div class="x-limits">
+              <b>Limitations</b>
+              <ul>
+                <li>The light curve is simulated: a central transit (impact parameter 0) with no limb darkening, star mass assumed equal to its radius in solar units to estimate the orbit size.</li>
+                <li>Radial-velocity and astrometry planets may not transit at all; their curve shows what a transit would look like if it did. Some radii in the table are archive estimates from mass.</li>
+                <li>The habitable zone uses simple flux limits (1.1 and 0.53 times Earth's sunlight), ignoring clouds, atmosphere and star type.</li>
+              </ul>
+            </div>
+          </section>
+
+          <!-- Black holes -->
+          <section class="section x-tool" id="tool-bh" data-sub="bh" aria-labelledby="bh-h" hidden>
+            <div class="head">
+              <p class="head__eyebrow">Tool 4 · Black Hole Lab</p>
+              <h2 id="bh-h">Pick a mass and see where space stops letting go.</h2>
+              <p class="head__sub">For a non-spinning (Schwarzschild) black hole.</p>
+            </div>
+            <div class="x-labels">
+              <span class="x-label x-label--real">Real: the formulas and the Sgr A*, M87* and Cygnus X-1 masses</span>
+              <span class="x-label x-label--art">Artistic, not a GR ray-trace: the picture</span>
+            </div>
+            <div class="x-grid2">
+              <div class="x-stage x-stage--bh" id="bh-stage">
+                <canvas id="bh-canvas" role="img" aria-label="Artistic picture of a black hole: a dark shadow ringed by a glowing, warped accretion disk"></canvas>
+                <div class="x-stage__hud"><span class="x-hudtag">Artistic, not a GR ray-trace</span></div>
+              </div>
+              <div class="x-panel x-controls">
+                <div class="x-field">
+                  <span class="x-field__label">Presets</span>
+                  <div class="x-row" role="group" aria-label="Black hole presets">
+                    <button class="btn" type="button" data-bh="1">1 Sun</button>
+                    <button class="btn" type="button" data-bh="21.2">Cygnus X-1</button>
+                    <button class="btn" type="button" data-bh="4.3e6">Sgr A*</button>
+                    <button class="btn" type="button" data-bh="6.5e9">M87*</button>
+                  </div>
+                </div>
+                <div class="x-field"><label for="bh-m">Mass <output id="bh-m-o"></output></label><input type="range" id="bh-m" min="0" max="10.5" step="0.01" value="1" /></div>
+                <div class="x-field"><label for="bh-d">Your distance from the centre <output id="bh-d-o"></output></label><input type="range" id="bh-d" min="0" max="3" step="0.01" value="1" /><small>In multiples of the Schwarzschild radius, from 1 to 1,000.</small></div>
+                <div class="x-field"><label for="bh-tilt">Viewing angle <output id="bh-tilt-o"></output></label><input type="range" id="bh-tilt" min="4" max="60" step="1" value="14" /></div>
+                <div class="x-row"><button class="btn" type="button" id="bh-play" aria-pressed="true">Pause disk</button></div>
+              </div>
+            </div>
+            <div class="x-readouts" id="bh-out" aria-live="polite"></div>
+            <div class="x-eq" aria-label="Equations used">
+              <div><math display="block"><msub><mi>r</mi><mi>s</mi></msub><mo>=</mo><mfrac><mrow><mn>2</mn><mi>G</mi><mi>M</mi></mrow><msup><mi>c</mi><mn>2</mn></msup></mfrac><mspace width="1em"></mspace><msub><mi>r</mi><mtext>photon</mtext></msub><mo>=</mo><mn>1.5</mn><msub><mi>r</mi><mi>s</mi></msub><mspace width="1em"></mspace><msub><mi>r</mi><mtext>ISCO</mtext></msub><mo>=</mo><mn>3</mn><msub><mi>r</mi><mi>s</mi></msub></math></div>
+              <div><math display="block"><mi>Δ</mi><mi>a</mi><mo>≈</mo><mfrac><mrow><mn>2</mn><mi>G</mi><mi>M</mi><mi>L</mi></mrow><msup><mi>r</mi><mn>3</mn></msup></mfrac><mspace width="1em"></mspace><mtext>with </mtext><mi>L</mi><mo>=</mo><mn>2</mn><mtext> m</mtext></math></div>
+              <small>G = 6.674×10⁻¹¹ m³ kg⁻¹ s⁻², c = 2.998×10⁸ m/s, 1 M☉ = 1.989×10³⁰ kg, so r_s for the Sun is 2.95 km.</small>
+            </div>
+            <div class="cards">
+              <div>
+                <h3>Event horizon</h3>
+                <p>The boundary at r_s. Inside it, every path, even light's, leads inward, so nothing can send a signal back out. It is not a surface: a falling astronaut would notice nothing special crossing it.</p>
+              </div>
+              <div>
+                <h3>Spaghettification</h3>
+                <p>Gravity pulls your feet harder than your head. Near a small black hole that difference is huge, so you are stretched long and squeezed thin well before the horizon. Near a giant one, the stretch at the horizon is gentle.</p>
+              </div>
+              <div>
+                <h3>Sgr A* and M87*</h3>
+                <p>Sgr A*, at the Milky Way's centre, is about 4.3 million Suns. M87*, in galaxy M87, is about 6.5 billion Suns, roughly 1,500 times heavier. The Event Horizon Telescope imaged M87* in 2019 and Sgr A* in 2022.</p>
+              </div>
+            </div>
+            <div class="x-limits">
+              <b>Limitations</b>
+              <ul>
+                <li>Real black holes spin; spin shrinks the ISCO and changes the photon orbits. These numbers are for a non-spinning hole.</li>
+                <li>The tidal formula is the Newtonian one; for a radial fall in Schwarzschild spacetime it happens to match general relativity's stretching term.</li>
+                <li>The 10 g danger line is a rough plain-language marker, not a medical limit. The picture is an artistic sketch, not a simulation of light paths.</li>
+              </ul>
+            </div>
+          </section>
+
+          <!-- Sky tonight -->
+          <section class="section x-tool" id="tool-sky" data-sub="sky" aria-labelledby="sky-h" hidden>
+            <div class="head">
+              <p class="head__eyebrow">Tool 5 · Sky Tonight</p>
+              <h2 id="sky-h">What is up after dark, from where you stand.</h2>
+              <p class="head__sub">Everything is computed in your browser from orbital elements and star positions; nothing is sent anywhere.</p>
+            </div>
+            <div class="x-labels">
+              <span class="x-label x-label--real">Real: star and deep-sky positions (J2000), planet orbital elements</span>
+              <span class="x-label x-label--sim">Computed: positions for your place and date, to about ±1°</span>
+            </div>
+            <div class="x-grid2">
+              <div class="x-stage x-stage--sky" id="sky-stage">
+                <canvas id="sky-chart" role="img" aria-label="Polar sky chart: zenith at the centre, horizon at the edge, north at the top"></canvas>
+              </div>
+              <div class="x-panel x-controls">
+                <div class="x-row"><button class="btn" type="button" id="sky-geo">Use my location</button></div>
+                <div class="x-field"><label for="sky-city">City</label><select class="x-select" id="sky-city"></select></div>
+                <div class="x-row">
+                  <div class="x-field"><label for="sky-lat">Latitude</label><input class="x-input" id="sky-lat" type="number" step="0.01" min="-90" max="90" /></div>
+                  <div class="x-field"><label for="sky-lon">Longitude (east +)</label><input class="x-input" id="sky-lon" type="number" step="0.01" min="-180" max="180" /></div>
+                </div>
+                <div class="x-field"><label for="sky-date">Night of</label><input class="x-input" id="sky-date" type="date" /></div>
+                <div class="x-field"><label for="sky-t">Chart time <output id="sky-t-o"></output></label><input type="range" id="sky-t" min="0" max="100" step="1" value="0" /><small>From astronomical dusk to dawn, in your device's time zone.</small></div>
+                <p class="x-note" id="sky-msg" aria-live="polite"></p>
+              </div>
+            </div>
+            <div class="x-readouts" id="sky-sum" aria-live="polite"></div>
+            <div class="table-wrap">
+              <table>
+                <caption>Objects above 10° during darkness, brightest first</caption>
+                <thead>
+                  <tr><th scope="col">Object</th><th scope="col">Best time</th><th scope="col">Max altitude</th><th scope="col">Direction</th><th scope="col">Magnitude</th><th scope="col">Use</th></tr>
+                </thead>
+                <tbody id="sky-rows"></tbody>
+              </table>
+            </div>
+            <div class="x-limits">
+              <b>Limitations</b>
+              <ul>
+                <li>Low-precision formulas: positions are good to about ±1°, enough to point eyes or binoculars, not a telescope's setting circles.</li>
+                <li>Ignores weather, light pollution, the Moon's glare, local hills and buildings, and atmospheric refraction near the horizon.</li>
+                <li>Times use your device's time zone, which may differ from the chosen city's. Dusk and dawn are when the Sun is 18° below the horizon.</li>
+              </ul>
+            </div>
+          </section>
+        </div>
