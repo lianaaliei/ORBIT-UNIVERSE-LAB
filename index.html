@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#05070b" />
+    <title>ORBIT Universe Lab</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&display=swap"
+    />
+    <link rel="stylesheet" href="orbit-base.css" />
+    <link rel="stylesheet" href="orbit-charts.css" />
+    <link rel="stylesheet" href="orbit.css" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Michroma&display=swap" />
+    <link rel="stylesheet" href="orbit-skin.css" />
+  </head>
+  <body>
+    <a class="x-skip" href="#main">Skip to content</a>
+    <canvas class="x-sky" id="sky" aria-hidden="true"></canvas>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs>
+        <linearGradient id="logo-g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#5fe3f0" /><stop offset="0.5" stop-color="#4d8dff" /><stop offset="1" stop-color="#9b7bff" />
+        </linearGradient>
+        <radialGradient id="logo-core"><stop offset="0" stop-color="#ffffff" /><stop offset="0.6" stop-color="#cfe0ff" /><stop offset="1" stop-color="#7fa6ff" /></radialGradient>
+        <symbol id="orbit-logo" viewBox="0 0 64 64">
+          <ellipse cx="32" cy="32" rx="27" ry="11" transform="rotate(-24 32 32)" fill="none" stroke="url(#logo-g)" stroke-width="3" />
+          <circle cx="32" cy="32" r="8.5" fill="url(#logo-core)" />
+          <circle cx="55.5" cy="21.8" r="3.4" fill="#5fe3f0" />
+        </symbol>
+      </defs>
+    </svg>
+    <div class="page x-app" id="top">
+      <header class="x-top">
+        <a class="x-brand" href="#/home" aria-label="ORBIT, Mission Control">
+          <svg width="38" height="38" aria-hidden="true"><use href="#orbit-logo" /></svg>
+          <span><b>ORBIT</b><small>Universe Lab</small></span>
+        </a>
+        <nav class="x-tabs" id="tabs" aria-label="App views">
+        <a href="#/home" data-view="home"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3" /><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-25 12 12)" /></svg>Home</a>
+        <a href="#/lab/solar" data-view="lab"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3" /></svg>Lab</a>
+        <a href="#/discover" data-view="discover"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 2l2.4 6.6L21 9l-5.2 4.3L17.6 20 12 16.3 6.4 20l1.8-6.7L3 9l6.6-.4z" /></svg>Discover</a>
+        <a href="#/studio" data-view="studio"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></svg>Studio</a>
+        <a href="#/observatory" data-view="observatory"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 20h18M7 20l3-7M17 20l-3-7M6 9l9-5 3 5-9 5z" /></svg>Observatory</a>
+        <a href="#/learn" data-view="learn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 8l10-5 10 5-10 5zM6 10v5c3 3 9 3 12 0v-5" /></svg>Learn</a>
+        <a href="#/about" data-view="about"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.5" /></svg>About</a>
+      </nav>
+        <div class="x-toggles d-actions" role="group" aria-label="Quick actions">
+          <a class="d-icbtn" href="#/discover" aria-label="Search the catalog" title="Search the catalog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg></a>
+          <a class="d-icbtn d-icbtn--dot" href="#/observatory" aria-label="Observatory: shared research" title="Observatory"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4"/></svg></a>
+          <a class="d-avatar" href="#/about" aria-label="About ORBIT"><svg width="30" height="30" aria-hidden="true"><use href="#orbit-logo" /></svg></a>
+        </div>
+      </header>
+
+      <main class="main" id="main" tabindex="-1">
+        <!-- MISSION CONTROL -->
+        <div class="x-view" id="view-home" data-view="home">
+          <section class="d-dash" aria-labelledby="d-title">
+            <div class="d-hero">
+              <img class="d-hero__img" src="orbit-earth.jpg" alt="" aria-hidden="true" />
+              <div class="d-hero__copy">
+                <p class="d-kicker">Explore · Investigate · Discover</p>
+                <h1 id="d-title">ORBIT</h1>
+                <p class="x-intro__line">A personal astronomy lab: fly the Solar System, launch satellites, explore real NASA exoplanets and weigh black holes.</p>
+                <div class="x-labels">
+                  <span class="x-label x-label--real">Real data: cyan</span>
+                  <span class="x-label x-label--sim">Simulated: violet</span>
+                  <span class="x-label x-label--art">Artistic: amber</span>
+                </div>
+              </div>
+              <div class="d-hero__foot">
+                <a class="d-explore" href="#/lab/solar">Explore</a>
+                <form class="d-ask" id="d-ask" role="search">
+                  <span class="d-ask__orb" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8z"/></svg></span>
+                  <label class="x-sr" for="d-ask-q">Ask ORBIT</label>
+                  <input id="d-ask-q" type="search" autocomplete="off" placeholder="Tell me what you want to know…" />
+                  <button class="d-ask__btn" type="submit" aria-label="Search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg></button>
+                  <a class="d-ask__btn" href="#/discover" aria-label="Open the full catalog"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></a>
+                </form>
+              </div>
+              <article class="d-info" aria-labelledby="d-info-h">
+                <div class="d-info__head">
+                  <h2 id="d-info-h"><small>Code</small>EARTH</h2>
+                  <a class="d-round" href="#/lab/solar" aria-label="Open Earth in the Solar System simulator">↗</a>
+                </div>
+                <dl class="d-info__grid">
+                  <div><dt>Mean radius</dt><dd>6,371 <small>km</small></dd></div>
+                  <div><dt>Orbital velocity</dt><dd>29.8 <small>km/s</small></dd></div>
+                  <div><dt>Orbital period</dt><dd>365.25 <small>d</small></dd></div>
+                  <div><dt>Type</dt><dd>Rocky</dd></div>
+                  <div class="d-wide"><dt>Moons</dt><dd>1 <small>· the Moon</small></dd></div>
+                </dl>
+                <a class="d-radar" href="#/lab/sky" aria-label="Open Sky Tonight"><span class="d-radar__sweep" aria-hidden="true"></span><span class="d-radar__tag">Sky Tonight</span></a>
+              </article>
+            </div>
+
+            <aside class="d-insights" aria-labelledby="d-ins-h">
+              <h2 class="d-insights__h" id="d-ins-h"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8z"/></svg>ORBIT Insights</h2>
+              <p class="d-insights__group">Nearest world</p>
+              <a class="d-ins" href="#/lab/exo" data-ins="barnard" data-exo="Barnard b">
+                <span class="d-ins__art" data-art="barnard"></span>
+                <span class="d-round" aria-hidden="true">↗</span>
+                <small>Exoplanet</small><b>Barnard b</b>
+                <span class="d-chip">5.96 light-years away</span>
+              </a>
+              <p class="d-insights__group">First black hole image</p>
+              <a class="d-ins" href="#/lab/bh" data-ins="m87">
+                <span class="d-ins__art" data-art="m87"></span>
+                <span class="d-round" aria-hidden="true">↗</span>
+                <small>Black hole</small><b>M87*</b>
+                <span class="d-chip">6.5 billion Suns</span>
+              </a>
+              <p class="d-insights__group">Deep field</p>
+              <a class="d-ins" href="#/learn" data-ins="jwst">
+                <span class="d-ins__art" data-art="jwst"></span>
+                <span class="d-round" aria-hidden="true">↗</span>
+                <small>JWST · July 2022</small><b>SMACS 0723</b>
+                <span class="d-chip d-chip--soft">Learn cosmology</span>
+              </a>
+            </aside>
+
+            <div class="d-row">
+              <article class="d-card">
+                <div class="d-card__head"><h3>Exoplanets by method</h3><a class="d-round" href="#/lab/exo" aria-label="Open the Exoplanet Explorer">↗</a></div>
+                <p class="d-big"><span id="live-count">300</span> <small id="live-count-label">Real exoplanets from NASA</small></p>
+                <div class="d-bars" id="d-bars" role="img" aria-label="Exoplanets by discovery method"></div>
+              </article>
+              <article class="d-card">
+                <div class="d-card__head"><h3>Milestones</h3><a class="d-round" href="#featured" aria-label="See featured discoveries">↗</a></div>
+                <div class="d-chips">
+                  <a class="d-mile" href="#/discover" data-q="TRAPPIST"><span class="d-date">Feb 2017</span><b>TRAPPIST-1</b><small>7 Earth-size worlds</small><span class="d-tag">40 ly</span></a>
+                  <a class="d-mile" href="#/lab/bh"><span class="d-date">Apr 2019</span><b>M87*</b><small>First black hole image</small><span class="d-tag">EHT</span></a>
+                  <a class="d-mile" href="#/learn"><span class="d-date">Jul 2022</span><b>Deep field</b><small>Webb's first image</small><span class="d-tag">JWST</span></a>
+                </div>
+              </article>
+              <article class="d-card">
+                <div class="d-card__head"><h3>Exoplanets by size</h3><a class="d-round" href="#/lab/exo" aria-label="Filter exoplanets by size">↗</a></div>
+                <ul class="d-meter" id="d-meter"></ul>
+                <p class="d-foot"><span>5</span> lab tools · <span>24</span> catalog objects · <span>12</span> lessons</p>
+              </article>
+            </div>
+          </section>
+
+          <section class="section" id="live" aria-labelledby="live-h">
+            <div class="head">
+              <p class="head__eyebrow">Live feed</p>
+              <h2 id="live-h">Latest space science, fetched fresh.</h2>
+              <p class="head__sub">NASA's picture of the day, the exoplanet catalog, and the next Moon phases from the Sky Tonight engine.</p>
+            </div>
+            <div class="x-livebar">
+              <button class="btn" type="button" id="live-refresh">Refresh data</button>
+              <p class="fineprint" aria-live="polite">Last updated <time id="live-updated">not yet</time></p>
+              <span class="x-label x-label--real" id="live-source">Exoplanets: loading</span>
+            </div>
+            <div class="x-live-grid" style="margin-top:14px">
+              <article class="x-panel" id="apod" aria-labelledby="apod-h">
+                <p class="head__eyebrow">NASA Astronomy Picture of the Day</p>
+                <h3 id="apod-h">Loading today's picture…</h3>
+                <div id="apod-body"></div>
+              </article>
+              <article class="x-panel" aria-labelledby="events-h">
+                <p class="head__eyebrow">Computed on this device</p>
+                <h3 id="events-h">Next events</h3>
+                <ul class="x-events" id="events"></ul>
+                <p class="fineprint">From the Sky Tonight Moon model; accurate to a few hours. Times in your time zone.</p>
+              </article>
+            </div>
+          </section>
+
+          <section class="section" id="launch">
+            <div class="head"><p class="head__eyebrow">Quick launch</p><h2>Every tool, one tap away.</h2></div>
+            <div class="x-tiles" id="tiles"></div>
+          </section>
+
+          <section class="section" id="featured">
+            <div class="head">
+              <p class="head__eyebrow">Featured discoveries</p>
+              <h2>Four real milestones worth knowing.</h2>
+              <p class="head__sub">Swipe sideways for more.</p>
+            </div>
+            <div class="x-strip" id="featured-strip"></div>
+          </section>
+        </div>
+
+        <!-- COSMIC LABORATORY -->
+        <div class="x-view" id="view-lab" data-view="lab" hidden>
+          <section class="section">
+            <div class="head">
+              <p class="head__eyebrow">Cosmic Laboratory</p>
+              <h2>Five instruments for real physics.</h2>
+              <p class="head__sub">Each tool says which numbers are real and which are simulated.</p>
+            </div>
+            <nav class="x-subtabs" aria-label="Lab tools">
+              <a href="#/lab/solar" data-sub="solar">Solar System 3D</a>
+              <a href="#/lab/orbits" data-sub="orbits">Orbital Mechanics</a>
+              <a href="#/lab/exo" data-sub="exo">Exoplanet Explorer</a>
+              <a href="#/lab/bh" data-sub="bh">Black Hole Lab</a>
+              <a href="#/lab/sky" data-sub="sky">Sky Tonight</a>
+            </nav>
+          </section>
+
+          <!-- Solar system -->
+          <section class="section x-tool" id="tool-solar" data-sub="solar" aria-labelledby="solar-h">
+            <div class="head">
+              <p class="head__eyebrow">Tool 1 · Solar System simulator</p>
+              <h2 id="solar-h">The Sun and eight planets on Keplerian orbits.</h2>
+              <p class="head__sub">Drag to orbit, pinch or scroll to zoom, tap a planet for its card.</p>
+            </div>
+            <div class="x-labels">
+              <span class="x-label x-label--real">Real: orbital elements and planet facts (NASA fact sheets)</span>
+              <span class="x-label x-label--sim">Simulated: positions over time</span>
+              <span class="x-label x-label--art">Not to scale: sizes always; distances unless True scale is on</span>
+            </div>
+            <div class="x-grid2">
+              <div class="x-stage x-stage--solar" id="solar-stage">
+                <canvas id="solar-2d" tabindex="0" aria-label="Solar System view. Use arrow keys to rotate, plus and minus to zoom."></canvas>
+                <div id="solar-labels" aria-hidden="true"></div>
+                <div class="x-stage__hud">
+                  <span class="x-hudtag" id="solar-date">Simulated date</span>
+                  <span class="x-hudtag" id="solar-mode">3D</span>
+                </div>
+                <div class="x-infocard" id="solar-card" hidden></div>
+              </div>
+              <div class="x-panel x-controls">
+                <div class="x-row">
+                  <button class="x-cta" type="button" id="solar-play">Pause</button>
+                  <button class="btn" type="button" id="solar-today">Today</button>
+                  <button class="btn" type="button" id="solar-reset">Reset view</button>
+                </div>
+                <div class="x-field">
+                  <label for="solar-speed">Speed <output id="solar-speed-o">30 days/s</output></label>
+                  <input type="range" id="solar-speed" min="0" max="100" value="45" />
+                </div>
+                <div class="x-field">
+                  <span class="x-field__label">Distance scale</span>
+                  <div class="x-row" role="group" aria-label="Distance scale">
+                    <button class="btn" type="button" id="solar-log" aria-pressed="true">Log scale</button>
+                    <button class="btn" type="button" id="solar-true" aria-pressed="false">True scale</button>
+                  </div>
+                  <small id="solar-scale-note">Log scale squeezes the outer planets in so all eight fit.</small>
+                </div>
+                <div class="x-field">
+                  <label for="solar-size">Planet size exaggeration <output id="solar-size-o">1,000×</output></label>
+                  <input type="range" id="solar-size" min="0" max="100" value="75" />
+                  <small>At 1× planets are true size relative to distance, and too small to see.</small>
+                </div>
+                <div class="x-field">
+                  <span class="x-field__label">Planets</span>
+                  <div class="x-row" id="solar-list"></div>
+                </div>
+              </div>
+            </div>
+            <div class="x-limits">
+              <b>Limitations</b>
+              <ul>
+                <li>Each planet follows a fixed two-body Kepler ellipse from J2000 mean elements; planets do not pull on each other, and slow changes in the orbits are ignored.</li>
+                <li>Positions are good to a few degrees near today, and drift over centuries.</li>
+                <li>The Sun and planets are drawn far larger than real; moons, rings beyond Saturn's and dwarf planets are left out.</li>
+              </ul>
+            </div>
+          </section>
+
+          <!-- Orbital mechanics -->
+          <section class="section x-tool" id="tool-orbits" data-sub="orbits" aria-labelledby="mech-h" hidden>
+            <div class="head">
+              <p class="head__eyebrow">Tool 2 · Orbital Mechanics sandbox</p>
+              <h2 id="mech-h">Launch a satellite and watch gravity bend its path.</h2>
+              <p class="head__sub">Velocity-Verlet integration, G = 1, in simulation units.</p>
+            </div>
+            <div class="x-labels">
+              <span class="x-label x-label--sim">Simulated: scaled units, not a real system</span>
+              <span class="x-label x-label--real">Real: the equations</span>
+            </div>
+            <div class="x-grid2">
+              <div class="x-stage x-stage--mech" id="mech-stage">
+                <canvas id="mech-canvas" role="img" aria-label="Orbit sandbox: a star at the centre and a satellite with a trail"></canvas>
+                <div class="x-stage__hud"><span class="x-hudtag" id="mech-status">Bound orbit</span><span class="x-hudtag" id="mech-time">t = 0</span></div>
+              </div>
+              <div class="x-panel x-controls">
+                <div class="x-field">
+                  <span class="x-field__label">Presets</span>
+                  <div class="x-row" role="group" aria-label="Presets">
+                    <button class="btn" type="button" data-preset="circular">Circular orbit</button>
+                    <button class="btn" type="button" data-preset="ellipse">Ellipse</button>
+                    <button class="btn" type="button" data-preset="escape">Escape</button>
+                    <button class="btn" type="button" data-preset="slingshot">Slingshot</button>
+                  </div>
+                </div>
+                <div class="x-field"><label for="mech-m">Central mass M <output id="mech-m-o"></output></label><input type="range" id="mech-m" min="200" max="3000" step="10" value="1000" /></div>
+                <div class="x-field"><label for="mech-r">Start distance r <output id="mech-r-o"></output></label><input type="range" id="mech-r" min="40" max="260" step="1" value="120" /></div>
+                <div class="x-field"><label for="mech-v">Start speed v <output id="mech-v-o"></output></label><input type="range" id="mech-v" min="0" max="14" step="0.01" value="2.89" /><small>Sideways launch. Moving a slider restarts the run.</small></div>
+                <div class="x-field"><label for="mech-speed">Time warp <output id="mech-speed-o"></output></label><input type="range" id="mech-speed" min="1" max="40" step="1" value="8" /></div>
+                <div class="x-row">
+                  <button class="x-cta" type="button" id="mech-play">Pause</button>
+                  <button class="btn" type="button" id="mech-restart">Restart</button>
+                  <button class="btn" type="button" id="mech-clear">Clear trail</button>
+                </div>
+              </div>
+            </div>
+            <div class="x-readouts" id="mech-readouts" aria-live="polite"></div>
+            <div class="x-eq" aria-label="Equations used">
+              <div><math display="block"><msub><mi>v</mi><mtext>circ</mtext></msub><mo>=</mo><msqrt><mfrac><mrow><mi>G</mi><mi>M</mi></mrow><mi>r</mi></mfrac></msqrt><mspace width="1.5em"></mspace><msub><mi>v</mi><mtext>esc</mtext></msub><mo>=</mo><msqrt><mfrac><mrow><mn>2</mn><mi>G</mi><mi>M</mi></mrow><mi>r</mi></mfrac></msqrt></math></div>
+              <div><math display="block"><mi>ε</mi><mo>=</mo><mfrac><msup><mi>v</mi><mn>2</mn></msup><mn>2</mn></mfrac><mo>−</mo><mfrac><mrow><mi>G</mi><mi>M</mi></mrow><mi>r</mi></mfrac><mspace width="1.5em"></mspace><mi>a</mi><mo>=</mo><mo>−</mo><mfrac><mrow><mi>G</mi><mi>M</mi></mrow><mrow><mn>2</mn><mi>ε</mi></mrow></mfrac></math></div>
+              <div><math display="block"><mi mathvariant="bold">e</mi><mo>=</mo><mfrac><mrow><mo>(</mo><msup><mi>v</mi><mn>2</mn></msup><mo>−</mo><mfrac><mrow><mi>G</mi><mi>M</mi></mrow><mi>r</mi></mfrac><mo>)</mo><mi mathvariant="bold">r</mi><mo>−</mo><mo>(</mo><mi mathvariant="bold">r</mi><mo>·</mo><mi mathvariant="bold">v</mi><mo>)</mo><mi mathvariant="bold">v</mi></mrow><mrow><mi>G</mi><mi>M</mi></mrow></mfrac><mspace width="1.5em"></mspace><msup><mi>T</mi><mn>2</mn></msup><mo>=</mo><mfrac><mrow><mn>4</mn><msup><mi>π</mi><mn>2</mn></msup><msup><mi>a</mi><mn>3</mn></msup></mrow><mrow><mi>G</mi><mi>M</mi></mrow></mfrac></math></div>
+              <small>Velocity Verlet: x += v·dt + ½a·dt², then v += ½(a_old + a_new)·dt. It keeps energy steady over many orbits.</small>
+            </div>
+            <div class="x-limits">
+              <b>Limitations</b>
+              <ul>
+                <li>Units are scaled (G = 1), so the numbers show relationships, not real km/s.</li>
+                <li>The central mass is fixed in place. In Slingshot the planet moves on a fixed circle and is not pulled back by the satellite (a restricted three-body model), with slight softening near it.</li>
+                <li>A fixed time step adds small errors on very close passes; the star is a solid ball of radius 12.</li>
+              </ul>
+            </div>
+          </section>
+
+          <!-- Exoplanets -->
+          <section class="section x-tool" id="tool-exo" data-sub="exo" aria-labelledby="exo-h" hidden>
+            <div class="head">
+              <p class="head__eyebrow">Tool 3 · Exoplanet Explorer</p>
+              <h2 id="exo-h"><span id="exo-total">300</span> real worlds around other stars.</h2>
+              <p class="head__sub">Source: NASA Exoplanet Archive, pscomppars table, retrieved 2026-12-19.</p>
+            </div>
+            <div class="x-labels">
+              <span class="x-label x-label--real">Real: every value in the table and chart</span>
+              <span class="x-label x-label--sim">Simulated from real parameters: the light curve</span>
+            </div>
+            <div class="x-panel">
+              <div class="x-formgrid">
+                <div class="x-field"><label for="exo-q">Search</label><input class="x-input" id="exo-q" type="search" placeholder="Planet or star name" autocomplete="off" /></div>
+                <div class="x-field"><label for="exo-method">Discovery method</label><select class="x-select" id="exo-method"><option value="">All methods</option></select></div>
+                <div class="x-field"><label for="exo-rmin">Radius min (R⊕)</label><input class="x-input" id="exo-rmin" type="number" min="0" step="0.1" inputmode="decimal" placeholder="0" /></div>
+                <div class="x-field"><label for="exo-rmax">Radius max (R⊕)</label><input class="x-input" id="exo-rmax" type="number" min="0" step="0.1" inputmode="decimal" placeholder="25" /></div>
+                <div class="x-field"><label for="exo-sort">Sort by</label><select class="x-select" id="exo-sort"></select></div>
+              </div>
+              <div class="x-field">
+                <label for="exo-dist">Distance up to <output id="exo-dist-o">all</output></label>
+                <input type="range" id="exo-dist" min="0" max="100" value="100" />
+              </div>
+              <div class="x-row"><p class="fineprint" id="exo-count" aria-live="polite"></p><button class="btn" type="button" id="exo-reset">Clear filters</button></div>
+            </div>
+            <figure class="chart">
+              <figcaption class="chart__cap">Planet radius against orbital period, by discovery method<small>Log axes · radius in Earth radii, period in days · tap a dot to open it</small></figcaption>
+              <div class="chart__canvas chart__canvas--tall"><canvas id="exo-chart" role="img" aria-label="Scatter of planet radius against orbital period. Transit finds dominate short periods; small planets cluster between 1 and 4 Earth radii."></canvas></div>
+            </figure>
+            <div class="x-panel" id="exo-detail" hidden tabindex="-1"></div>
+            <div class="table-wrap">
+              <table id="exo-table">
+                <caption>Tap a planet's name for its details</caption>
+                <thead><tr id="exo-head"></tr></thead>
+                <tbody id="exo-body"></tbody>
+              </table>
+            </div>
+            <div class="x-row"><button class="btn" type="button" id="exo-more">Show 30 more</button></div>
+
+            <div class="x-panel" id="hz-panel">
+              <h3>Habitable-zone estimator</h3>
+              <p class="fineprint">Where could liquid water exist? Enter a star and an orbit, or load the selected planet.</p>
+              <div class="x-formgrid">
+                <div class="x-field"><label for="hz-teff">Star temperature (K)</label><input class="x-input" id="hz-teff" type="number" min="2000" max="50000" step="10" value="5772" inputmode="numeric" /></div>
+                <div class="x-field"><label for="hz-rs">Star radius (R☉)</label><input class="x-input" id="hz-rs" type="number" min="0.05" max="100" step="0.01" value="1" inputmode="decimal" /></div>
+                <div class="x-field"><label for="hz-a">Orbit distance (AU)</label><input class="x-input" id="hz-a" type="number" min="0.001" max="1000" step="0.001" value="1" inputmode="decimal" /></div>
+              </div>
+              <div class="x-row"><button class="btn" type="button" id="hz-use">Use selected planet</button><button class="btn" type="button" id="hz-earth">Reset to Sun and Earth</button></div>
+              <div class="x-hzbar" id="hz-bar" aria-hidden="true"><div class="x-hzbar__zone" id="hz-zone"></div><div class="x-hzbar__pin" id="hz-pin"></div></div>
+              <div class="x-readouts" id="hz-out" aria-live="polite"></div>
+            </div>
+            <div class="x-limits">
+              <b>Limitations</b>
+              <ul>
+                <li>The light curve is simulated: a central transit (impact parameter 0) with no limb darkening, star mass assumed equal to its radius in solar units to estimate the orbit size.</li>
+                <li>Radial-velocity and astrometry planets may not transit at all; their curve shows what a transit would look like if it did. Some radii in the table are archive estimates from mass.</li>
+                <li>The habitable zone uses simple flux limits (1.1 and 0.53 times Earth's sunlight), ignoring clouds, atmosphere and star type.</li>
+              </ul>
+            </div>
+          </section>
+
+          <!-- Black holes -->
+          <section class="section x-tool" id="tool-bh" data-sub="bh" aria-labelledby="bh-h" hidden>
+            <div class="head">
+              <p class="head__eyebrow">Tool 4 · Black Hole Lab</p>
+              <h2 id="bh-h">Pick a mass and see where space stops letting go.</h2>
+              <p class="head__sub">For a non-spinning (Schwarzschild) black hole.</p>
+            </div>
+            <div class="x-labels">
+              <span class="x-label x-label--real">Real: the formulas and the Sgr A*, M87* and Cygnus X-1 masses</span>
+              <span class="x-label x-label--art">Artistic, not a GR ray-trace: the picture</span>
+            </div>
+            <div class="x-grid2">
+              <div class="x-stage x-stage--bh" id="bh-stage">
+                <canvas id="bh-canvas" role="img" aria-label="Artistic picture of a black hole: a dark shadow ringed by a glowing, warped accretion disk"></canvas>
+                <div class="x-stage__hud"><span class="x-hudtag">Artistic, not a GR ray-trace</span></div>
+              </div>
+              <div class="x-panel x-controls">
+                <div class="x-field">
+                  <span class="x-field__label">Presets</span>
+                  <div class="x-row" role="group" aria-label="Black hole presets">
+                    <button class="btn" type="button" data-bh="1">1 Sun</button>
+                    <button class="btn" type="button" data-bh="21.2">Cygnus X-1</button>
+                    <button class="btn" type="button" data-bh="4.3e6">Sgr A*</button>
+                    <button class="btn" type="button" data-bh="6.5e9">M87*</button>
+                  </div>
+                </div>
+                <div class="x-field"><label for="bh-m">Mass <output id="bh-m-o"></output></label><input type="range" id="bh-m" min="0" max="10.5" step="0.01" value="1" /></div>
+                <div class="x-field"><label for="bh-d">Your distance from the centre <output id="bh-d-o"></output></label><input type="range" id="bh-d" min="0" max="3" step="0.01" value="1" /><small>In multiples of the Schwarzschild radius, from 1 to 1,000.</small></div>
+                <div class="x-field"><label for="bh-tilt">Viewing angle <output id="bh-tilt-o"></output></label><input type="range" id="bh-tilt" min="4" max="60" step="1" value="14" /></div>
+                <div class="x-row"><button class="btn" type="button" id="bh-play" aria-pressed="true">Pause disk</button></div>
+              </div>
+            </div>
+            <div class="x-readouts" id="bh-out" aria-live="polite"></div>
+            <div class="x-eq" aria-label="Equations used">
+              <div><math display="block"><msub><mi>r</mi><mi>s</mi></msub><mo>=</mo><mfrac><mrow><mn>2</mn><mi>G</mi><mi>M</mi></mrow><msup><mi>c</mi><mn>2</mn></msup></mfrac><mspace width="1em"></mspace><msub><mi>r</mi><mtext>photon</mtext></msub><mo>=</mo><mn>1.5</mn><msub><mi>r</mi><mi>s</mi></msub><mspace width="1em"></mspace><msub><mi>r</mi><mtext>ISCO</mtext></msub><mo>=</mo><mn>3</mn><msub><mi>r</mi><mi>s</mi></msub></math></div>
+              <div><math display="block"><mi>Δ</mi><mi>a</mi><mo>≈</mo><mfrac><mrow><mn>2</mn><mi>G</mi><mi>M</mi><mi>L</mi></mrow><msup><mi>r</mi><mn>3</mn></msup></mfrac><mspace width="1em"></mspace><mtext>with </mtext><mi>L</mi><mo>=</mo><mn>2</mn><mtext> m</mtext></math></div>
+              <small>G = 6.674×10⁻¹¹ m³ kg⁻¹ s⁻², c = 2.998×10⁸ m/s, 1 M☉ = 1.989×10³⁰ kg, so r_s for the Sun is 2.95 km.</small>
+            </div>
+            <div class="cards">
+              <div>
+                <h3>Event horizon</h3>
+                <p>The boundary at r_s. Inside it, every path, even light's, leads inward, so nothing can send a signal back out. It is not a surface: a falling astronaut would notice nothing special crossing it.</p>
+              </div>
+              <div>
+                <h3>Spaghettification</h3>
+                <p>Gravity pulls your feet harder than your head. Near a small black hole that difference is huge, so you are stretched long and squeezed thin well before the horizon. Near a giant one, the stretch at the horizon is gentle.</p>
+              </div>
+              <div>
+                <h3>Sgr A* and M87*</h3>
+                <p>Sgr A*, at the Milky Way's centre, is about 4.3 million Suns. M87*, in galaxy M87, is about 6.5 billion Suns, roughly 1,500 times heavier. The Event Horizon Telescope imaged M87* in 2019 and Sgr A* in 2022.</p>
+              </div>
+            </div>
+            <div class="x-limits">
+              <b>Limitations</b>
+              <ul>
+                <li>Real black holes spin; spin shrinks the ISCO and changes the photon orbits. These numbers are for a non-spinning hole.</li>
+                <li>The tidal formula is the Newtonian one; for a radial fall in Schwarzschild spacetime it happens to match general relativity's stretching term.</li>
+                <li>The 10 g danger line is a rough plain-language marker, not a medical limit. The picture is an artistic sketch, not a simulation of light paths.</li>
+              </ul>
+            </div>
+          </section>
+
+          <!-- Sky tonight -->
+          <section class="section x-tool" id="tool-sky" data-sub="sky" aria-labelledby="sky-h" hidden>
+            <div class="head">
+              <p class="head__eyebrow">Tool 5 · Sky Tonight</p>
+              <h2 id="sky-h">What is up after dark, from where you stand.</h2>
+              <p class="head__sub">Everything is computed in your browser from orbital elements and star positions; nothing is sent anywhere.</p>
+            </div>
+            <div class="x-labels">
+              <span class="x-label x-label--real">Real: star and deep-sky positions (J2000), planet orbital elements</span>
+              <span class="x-label x-label--sim">Computed: positions for your place and date, to about ±1°</span>
+            </div>
+            <div class="x-grid2">
+              <div class="x-stage x-stage--sky" id="sky-stage">
+                <canvas id="sky-chart" role="img" aria-label="Polar sky chart: zenith at the centre, horizon at the edge, north at the top"></canvas>
+              </div>
+              <div class="x-panel x-controls">
+                <div class="x-row"><button class="btn" type="button" id="sky-geo">Use my location</button></div>
+                <div class="x-field"><label for="sky-city">City</label><select class="x-select" id="sky-city"></select></div>
+                <div class="x-row">
+                  <div class="x-field"><label for="sky-lat">Latitude</label><input class="x-input" id="sky-lat" type="number" step="0.01" min="-90" max="90" /></div>
+                  <div class="x-field"><label for="sky-lon">Longitude (east +)</label><input class="x-input" id="sky-lon" type="number" step="0.01" min="-180" max="180" /></div>
+                </div>
+                <div class="x-field"><label for="sky-date">Night of</label><input class="x-input" id="sky-date" type="date" /></div>
+                <div class="x-field"><label for="sky-t">Chart time <output id="sky-t-o"></output></label><input type="range" id="sky-t" min="0" max="100" step="1" value="0" /><small>From astronomical dusk to dawn, in your device's time zone.</small></div>
+                <p class="x-note" id="sky-msg" aria-live="polite"></p>
+              </div>
+            </div>
+            <div class="x-readouts" id="sky-sum" aria-live="polite"></div>
+            <div class="table-wrap">
+              <table>
+                <caption>Objects above 10° during darkness, brightest first</caption>
+                <thead>
+                  <tr><th scope="col">Object</th><th scope="col">Best time</th><th scope="col">Max altitude</th><th scope="col">Direction</th><th scope="col">Magnitude</th><th scope="col">Use</th></tr>
+                </thead>
+                <tbody id="sky-rows"></tbody>
+              </table>
+            </div>
+            <div class="x-limits">
+              <b>Limitations</b>
+              <ul>
+                <li>Low-precision formulas: positions are good to about ±1°, enough to point eyes or binoculars, not a telescope's setting circles.</li>
+                <li>Ignores weather, light pollution, the Moon's glare, local hills and buildings, and atmospheric refraction near the horizon.</li>
+                <li>Times use your device's time zone, which may differ from the chosen city's. Dusk and dawn are when the Sun is 18° below the horizon.</li>
+              </ul>
+            </div>
+          </section>
+        </div>
+
+        <!-- DISCOVER -->
+        <div class="x-view" id="view-discover" data-view="discover" hidden>
+          <section class="section">
+            <div class="head">
+              <p class="head__eyebrow">Discover the Universe</p>
+              <h2>24 famous objects, from Jupiter to M87*.</h2>
+              <p class="head__sub">Values are well-established published figures; distances are rounded.</p>
+            </div>
+            <div class="x-panel">
+              <div class="x-field"><label for="cat-q">Search the catalog</label><input class="x-input" id="cat-q" type="search" placeholder="Try Orion, supernova or red dwarf" autocomplete="off" /></div>
+              <div class="x-chips" id="cat-chips" role="group" aria-label="Filter by type"></div>
+            </div>
+            <p class="fineprint" id="cat-count" aria-live="polite"></p>
+            <div class="x-catalog" id="catalog"></div>
+            <div class="links"><a class="btn" href="#/lab/sky">What can I see tonight?</a></div>
+            <p class="fineprint">Visuals are generated gradients, not photographs. References: NASA, ESA and Wikipedia summaries of published measurements.</p>
+          </section>
+        </div>
+
+        <!-- RESEARCH STUDIO -->
+        <div class="x-view" id="view-studio" data-view="studio" hidden>
+          <section class="section">
+            <div class="head">
+              <p class="head__eyebrow">Research Studio</p>
+              <h2>Ask a question, test it with data, write it up.</h2>
+              <p class="head__sub">Projects save in this browser. Publish one to put it in the Observatory.</p>
+            </div>
+            <p class="x-note" id="studio-msg"></p>
+            <div class="x-panel" id="sh-viewer" hidden tabindex="-1" aria-label="Shared project"></div>
+            <div class="x-grid2" style="grid-template-columns:minmax(0,1fr)">
+              <div class="x-panel">
+                <div class="x-row" style="justify-content:space-between"><h3>Your projects</h3><span class="chip" id="st-save-state">Checking storage…</span></div>
+                <p class="fineprint"><b>How saving works:</b> projects, the Observatory and Learn progress are saved in this browser. Use Export all (JSON) to back them up or move them to another device.</p>
+                <div class="x-row">
+                  <button class="x-cta" type="button" id="st-new">New project</button>
+                  <button class="btn" type="button" id="st-sample">Try a sample: Kepler's third law</button>
+                  <button class="btn" type="button" id="st-export-all">Export all (JSON)</button>
+                  <button class="btn" type="button" id="st-import">Import (JSON)</button>
+                  <input type="file" id="st-import-file" accept=".json,application/json" hidden />
+                </div>
+                <div class="x-projlist" id="st-list"></div>
+              </div>
+            </div>
+            <div class="x-panel" id="st-ideas">
+              <h3>Project ideas</h3>
+              <p class="fineprint">Ten curated starting points, each with a free dataset. Three use the NASA exoplanets bundled with ORBIT and load them for you.</p>
+              <div class="x-chips" role="group" aria-label="Filter ideas by level">
+                <button class="x-chipbtn" type="button" data-level="all" aria-pressed="true">All</button>
+                <button class="x-chipbtn" type="button" data-level="beginner" aria-pressed="false">Beginner</button>
+                <button class="x-chipbtn" type="button" data-level="intermediate" aria-pressed="false">Intermediate</button>
+              </div>
+              <div class="x-gallery" id="st-ideas-list"></div>
+            </div>
+            <div class="x-panel" id="st-editor">
+              <h3 id="st-editor-h">New project</h3>
+              <div class="x-field"><label for="st-title">Title</label><input class="x-input" id="st-title" maxlength="140" placeholder="e.g. Are hot Jupiters bigger than cooler giants?" /></div>
+              <div class="x-formgrid">
+                <div class="x-field"><label for="st-status">Status</label><select class="x-select" id="st-status"><option value="idea">Idea</option><option value="in_progress">In progress</option><option value="done">Done</option></select></div>
+              </div>
+              <div class="x-field"><label for="st-question">Question</label><textarea class="x-textarea" id="st-question" maxlength="2000" placeholder="What do you want to find out?"></textarea></div>
+              <div class="x-field"><label for="st-hypothesis">Hypothesis</label><textarea class="x-textarea" id="st-hypothesis" maxlength="2000" placeholder="What do you expect, and why?"></textarea></div>
+              <div class="x-field"><label for="st-methodology">Methodology</label><textarea class="x-textarea" id="st-methodology" maxlength="4000" placeholder="Data source, steps, and how you will judge the result"></textarea></div>
+              <div class="x-field"><label for="st-observations">Observations</label><textarea class="x-textarea" id="st-observations" maxlength="4000" placeholder="What you saw in the data"></textarea></div>
+              <div class="x-field"><label for="st-results">Results</label><textarea class="x-textarea" id="st-results" maxlength="4000" placeholder="Your answer, with numbers"></textarea></div>
+
+              <h3>Dataset</h3>
+              <label class="x-drop" id="st-drop" for="st-file">
+                <input type="file" id="st-file" accept=".csv,text/csv,text/plain" />
+                <b>Upload a CSV</b><span id="st-file-name">Tap to choose a file, or drop one here. Parsed in your browser, up to 120 KB.</span>
+              </label>
+              <div class="x-row"><button class="btn" type="button" id="st-use-exo">Use the NASA exoplanets</button><button class="btn" type="button" id="st-clear-data">Remove dataset</button></div>
+              <div class="x-formgrid">
+                <div class="x-field"><label for="st-x">X column</label><select class="x-select" id="st-x"></select></div>
+                <div class="x-field"><label for="st-y">Y column</label><select class="x-select" id="st-y"></select></div>
+                <div class="x-field"><label for="st-type">Chart</label><select class="x-select" id="st-type"><option value="scatter">Scatter</option><option value="line">Line</option><option value="histogram">Histogram (X)</option></select></div>
+              </div>
+              <label class="x-check"><input type="checkbox" id="st-log" /> Log axes (log₁₀ of both values for stats)</label>
+              <figure class="chart" id="st-chart-fig" hidden>
+                <figcaption class="chart__cap" id="st-chart-cap">Your data<small></small></figcaption>
+                <div class="chart__canvas"><canvas id="st-chart" role="img" aria-label="Chart of your dataset"></canvas></div>
+              </figure>
+              <div class="x-readouts" id="st-stats"></div>
+
+              <div class="x-row">
+                <button class="x-cta" type="button" id="st-save">Save project</button>
+                <button class="btn" type="button" id="st-export-html">Export HTML report</button>
+                <button class="btn" type="button" id="st-export-md">Export Markdown</button>
+                <button class="btn btn--danger" type="button" id="st-delete">Delete</button>
+              </div>
+              <div class="x-confirm" id="st-confirm" hidden>Delete this project and its comments for good?<button class="btn" type="button" id="st-confirm-yes">Yes, delete</button><button class="btn" type="button" id="st-confirm-no">Cancel</button></div>
+
+              <h3>Sharing</h3>
+              <div class="x-row" role="group" aria-label="Visibility">
+                <button class="btn" type="button" id="st-private" aria-pressed="true">Keep private</button>
+                <button class="btn" type="button" id="st-public" aria-pressed="false">Publish to Observatory</button>
+              </div>
+              <div class="x-field"><label for="st-display">Display name in the Observatory</label><input class="x-input" id="st-display" maxlength="40" placeholder="e.g. Nova" /></div>
+              <p class="fineprint" id="st-share-note">Private projects are visible only to you.</p>
+              <div class="x-row">
+                <button class="btn" type="button" id="st-share-link">Share link</button>
+                <button class="btn" type="button" id="st-download-orbit">Download .orbit.json</button>
+                <button class="btn" type="button" id="st-open-file">Open file</button>
+                <input type="file" id="st-open-input" accept=".json,application/json" hidden />
+              </div>
+              <div class="x-field" id="st-share-out" hidden><label for="st-share-url">Share link</label><input class="x-input" id="st-share-url" readonly /><small id="st-share-hint"></small></div>
+            </div>
+          </section>
+        </div>
+
+        <!-- OBSERVATORY -->
+        <div class="x-view" id="view-observatory" data-view="observatory" hidden>
+          <section class="section">
+            <div class="head">
+              <p class="head__eyebrow">Observatory</p>
+              <h2>A gallery of ORBIT research.</h2>
+              <p class="head__sub">Publish from the Research Studio, read projects, leave comments, and open work shared with you.</p>
+            </div>
+            <p class="x-note" id="obs-msg"></p>
+            <div class="x-panel">
+              <div class="x-formgrid">
+                <div class="x-field"><label for="obs-q">Search the gallery</label><input class="x-input" id="obs-q" type="search" placeholder="Title, question or author" autocomplete="off" /></div>
+                <div class="x-field"><label for="obs-status">Status</label><select class="x-select" id="obs-status"><option value="">All</option><option value="idea">Idea</option><option value="in_progress">In progress</option><option value="done">Done</option></select></div>
+                <div class="x-field"><label for="obs-sort">Sort by</label><select class="x-select" id="obs-sort"><option value="new">Newest</option><option value="comments">Most discussed</option><option value="title">Title, A to Z</option></select></div>
+              </div>
+              <div class="x-row"><a class="x-cta" href="#/studio">Publish a project</a><button class="btn" type="button" id="obs-restore" hidden>Show reported projects</button></div>
+            </div>
+            <p class="fineprint" id="obs-count" aria-live="polite"></p>
+            <div class="x-panel" id="obs-detail" hidden tabindex="-1"></div>
+            <div class="x-gallery" id="obs-gallery"></div>
+            <p class="fineprint">The gallery is stored in this browser. To show a project to someone else, send a share link or the .orbit.json file from the Research Studio.</p>
+          </section>
+        </div>
+
+        <!-- LEARN -->
+        <div class="x-view" id="view-learn" data-view="learn" hidden>
+          <section class="section">
+            <div class="head">
+              <p class="head__eyebrow">Learn Together</p>
+              <h2>Three paths, twelve short lessons.</h2>
+              <p class="head__sub">Mark lessons done and pass each quiz; progress is saved in this browser.</p>
+            </div>
+            <p class="x-note" id="learn-msg"></p>
+            <div class="x-paths" id="paths"></div>
+          </section>
+          <section class="section" id="glossary">
+            <div class="head"><p class="head__eyebrow">Glossary</p><h2>25 terms in plain language.</h2></div>
+            <div class="x-field"><label for="gloss-q">Search the glossary</label><input class="x-input" id="gloss-q" type="search" placeholder="e.g. parsec" autocomplete="off" /></div>
+            <dl class="x-gloss" id="gloss"></dl>
+          </section>
+        </div>
+
+        <!-- ABOUT -->
+        <div class="x-view" id="view-about" data-view="about" hidden>
+          <section class="section">
+            <div class="head">
+              <p class="head__eyebrow">About ORBIT</p>
+              <h2>How ORBIT is built, and where its numbers come from.</h2>
+            </div>
+            <div class="prose">
+              <p>ORBIT is a single-page app. Each view lives at its own address (#/lab/solar, #/discover and so on), so the back button and links work. The 3D Solar System uses Three.js; every chart uses Chart.js; the orbit sandbox, black hole picture and starfield are drawn on plain canvas.</p>
+              <p>ORBIT runs entirely in your browser, with no server and no sign-in. Every day a scheduled updater pulls the newest 1,000 nearest exoplanets from the NASA Exoplanet Archive and today's NASA picture into the data folder, so the site stays current on its own. A 300-planet extract is also built in, so the Explorer works offline. Research projects, the Observatory gallery, comments and lesson progress are saved in this browser; Export all (JSON) backs them up, and share links or .orbit.json files send a project to someone else.</p>
+            </div>
+          </section>
+          <section class="section">
+            <div class="head"><h2>Data sources</h2></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th scope="col">Data</th><th scope="col">Source</th><th scope="col">Status</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">NASA exoplanets <small>Radius, period, mass, temperature, distance, star</small></th><td>NASA Exoplanet Archive, pscomppars table, refreshed daily</td><td><span class="x-label x-label--real">Real</span></td></tr>
+                  <tr><th scope="row">Planet orbits and facts <small>a, period, eccentricity, mass, radius, day, moons</small></th><td>NASA planetary fact sheets (NSSDCA); J2000 mean elements</td><td><span class="x-label x-label--real">Real</span></td></tr>
+                  <tr><th scope="row">Catalog of 24 objects</th><td>Published values summarised by NASA, ESA and Wikipedia</td><td><span class="x-label x-label--real">Real, rounded</span></td></tr>
+                  <tr><th scope="row">Planet positions, orbits sandbox, transit curves</th><td>Computed in your browser from the values above</td><td><span class="x-label x-label--sim">Simulated</span></td></tr>
+                  <tr><th scope="row">Starfield, black hole picture, catalog art</th><td>Generated</td><td><span class="x-label x-label--art">Artistic</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+          <section class="section">
+            <div class="head"><h2>Assumptions</h2></div>
+            <div class="cards">
+              <div><h3>Physics</h3><ul><li>Planets: two-body Kepler orbits, no perturbations.</li><li>Sandbox: G = 1, fixed central mass, Verlet step.</li><li>Black holes: non-spinning, Newtonian tidal term.</li></ul></div>
+              <div><h3>Conversions</h3><ul><li>1 pc = 3.2616 ly</li><li>1 R☉ = 109.1 R⊕; Neptune 3.88 R⊕; Jupiter 11.21 R⊕</li><li>1 AU = 149.6 million km</li></ul></div>
+              <div><h3>Accessibility</h3><ul><li>If 3D can't load, the Solar System switches to a 2D map on its own.</li><li>Your reduced-motion setting starts every animation paused.</li><li>Every control works by keyboard, with a visible focus ring.</li></ul></div>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <footer class="foot">
+        <p><strong>ORBIT</strong> · Explore. Investigate. Discover. Exoplanet data: NASA Exoplanet Archive. Picture of the day: NASA APOD.</p>
+      </footer>
+    </div>
+
+    <script type="application/json" id="exo-data">[{"pl_name":"Barnard b","hostname":"Barnard's star","disc_year":2024,"discoverymethod":"Radial Velocity","pl_orbper":3.1542,"pl_rade":0.72,"pl_bmasse":0.299,"pl_eqt":438.0,"sy_dist":1.82655,"st_teff":3195.0,"st_rad":0.185},{"pl_name":"GJ 1061 d","hostname":"GJ 1061","disc_year":2020,"discoverymethod":"Radial Velocity","pl_orbper":13.066,"pl_rade":1.16,"pl_bmasse":1.67,"pl_eqt":242.03,"sy_dist":3.67278,"st_teff":2953.0,"st_rad":0.156},{"pl_name":"GJ 1002 b","hostname":"GJ 1002","disc_year":2022,"discoverymethod":"Radial Velocity","pl_orbper":10.3465,"pl_rade":1.03,"pl_bmasse":1.08,"pl_eqt":230.9,"sy_dist":4.84867,"st_teff":3024.0,"st_rad":0.137},{"pl_name":"HD 219134 c","hostname":"HD 219134","disc_year":2015,"discoverymethod":"Radial Velocity","pl_orbper":6.76458,"pl_rade":1.465,"pl_bmasse":4.244,"pl_eqt":715.9,"sy_dist":6.53127,"st_teff":4798.0,"st_rad":0.753},{"pl_name":"L 363-38 b","hostname":"L 363-38","disc_year":2023,"discoverymethod":"Radial Velocity","pl_orbper":8.781,"pl_rade":2.0,"pl_bmasse":4.67,"pl_eqt":330.0,"sy_dist":10.2295,"st_teff":3129.0,"st_rad":0.274},{"pl_name":"HD 3651 b","hostname":"HD 3651","disc_year":2003,"discoverymethod":"Radial Velocity","pl_orbper":62.25,"pl_rade":10.1,"pl_bmasse":72.46524,"pl_eqt":432.84,"sy_dist":11.1336,"st_teff":5221.0,"st_rad":0.871954},{"pl_name":"HD 140901 b","hostname":"HD 140901","disc_year":2022,"discoverymethod":"Radial Velocity","pl_orbper":9.02378,"pl_rade":4.07,"pl_bmasse":15.57359194,"pl_eqt":904.37,"sy_dist":15.2528,"st_teff":5610.0,"st_rad":0.95},{"pl_name":"51 Peg b","hostname":"51 Peg","disc_year":1995,"discoverymethod":"Radial Velocity","pl_orbper":4.2307966,"pl_rade":14.1,"pl_bmasse":193.87532827,"pl_eqt":1328.93,"sy_dist":15.4614,"st_teff":5761.0,"st_rad":1.19},{"pl_name":"GJ 676 A c","hostname":"GJ 676 A","disc_year":2016,"discoverymethod":"Radial Velocity","pl_orbper":13921.42302,"pl_rade":12.3,"pl_bmasse":4288.14086724,"pl_eqt":47.96,"sy_dist":16.0272,"st_teff":3734.0,"st_rad":0.69},{"pl_name":"GJ 3082 b","hostname":"GJ 3082","disc_year":2020,"discoverymethod":"Radial Velocity","pl_orbper":11.949,"pl_rade":2.79,"pl_bmasse":8.2,"pl_eqt":457.53,"sy_dist":16.6186,"st_teff":3910.0,"st_rad":0.465216},{"pl_name":"TOI-4324 b","hostname":"TOI-4324","disc_year":2026,"discoverymethod":"Transit","pl_orbper":6.2509291,"pl_rade":1.23,"pl_bmasse":2.04,"pl_eqt":438.81,"sy_dist":17.038,"st_teff":3479.0,"st_rad":0.395397},{"pl_name":"HIP 54373 c","hostname":"HIP 54373","disc_year":2019,"discoverymethod":"Radial Velocity","pl_orbper":15.144,"pl_rade":3.57,"pl_bmasse":12.44,"pl_eqt":463.2,"sy_dist":18.7168,"st_teff":4021.0,"st_rad":0.564998},{"pl_name":"BD-06 1339 c","hostname":"BD-06 1339","disc_year":2013,"discoverymethod":"Radial Velocity","pl_orbper":125.94,"pl_rade":8.38,"pl_bmasse":53.0,"pl_eqt":261.91,"sy_dist":20.2695,"st_teff":4324.0,"st_rad":0.686355},{"pl_name":"GJ 328 c","hostname":"GJ 328","disc_year":2023,"discoverymethod":"Radial Velocity","pl_orbper":241.8,"pl_rade":4.91,"pl_bmasse":21.4,"pl_eqt":184.01,"sy_dist":20.5266,"st_teff":3897.0,"st_rad":0.63},{"pl_name":"TOI-6662 b","hostname":"TOI-6662","disc_year":2026,"discoverymethod":"Transit","pl_orbper":0.29395013,"pl_rade":0.94,"pl_bmasse":0.779,"pl_eqt":1113.59,"sy_dist":21.182,"st_teff":3359.0,"st_rad":0.33188},{"pl_name":"HD 45184 b","hostname":"HD 45184","disc_year":2019,"discoverymethod":"Radial Velocity","pl_orbper":5.8854,"pl_rade":3.52,"pl_bmasse":12.19,"pl_eqt":1156.34,"sy_dist":21.9532,"st_teff":5869.0,"st_rad":1.075139},{"pl_name":"HD 164922 e","hostname":"HD 164922","disc_year":2021,"discoverymethod":"Radial Velocity","pl_orbper":41.763,"pl_rade":3.23,"pl_bmasse":10.52012027,"pl_eqt":543.73,"sy_dist":22.0016,"st_teff":5393.43,"st_rad":1.001813},{"pl_name":"HD 164922 d","hostname":"HD 164922","disc_year":2020,"discoverymethod":"Radial Velocity","pl_orbper":12.458,"pl_rade":1.83,"pl_bmasse":4.0,"pl_eqt":787.68,"sy_dist":22.0016,"st_teff":5390.0,"st_rad":0.946},{"pl_name":"HD 39855 b","hostname":"HD 39855","disc_year":2019,"discoverymethod":"Radial Velocity","pl_orbper":3.2498,"pl_rade":2.85,"pl_bmasse":8.5,"pl_eqt":1145.89,"sy_dist":23.2599,"st_teff":5576.0,"st_rad":0.744665},{"pl_name":"HD 199509 b","hostname":"HD 199509","disc_year":2022,"discoverymethod":"Radial Velocity","pl_orbper":99.62167,"pl_rade":7.43,"pl_bmasse":43.22466335,"pl_eqt":410.73,"sy_dist":24.3056,"st_teff":5796.02,"st_rad":0.92},{"pl_name":"HD 142 b","hostname":"HD 142","disc_year":2001,"discoverymethod":"Radial Velocity","pl_orbper":351.43394,"pl_rade":12.7,"pl_bmasse":2256.5816897,"pl_eqt":358.19,"sy_dist":26.1853,"st_teff":6245.0,"st_rad":1.47},{"pl_name":"HD 39194 b","hostname":"HD 39194","disc_year":2021,"discoverymethod":"Radial Velocity","pl_orbper":5.63692,"pl_rade":1.99,"pl_bmasse":4.62,"pl_eqt":915.16,"sy_dist":26.4131,"st_teff":5205.0,"st_rad":0.783742},{"pl_name":"TOI-2018 b","hostname":"TOI-2018","disc_year":2023,"discoverymethod":"Transit","pl_orbper":7.435583,"pl_rade":2.268,"pl_bmasse":9.2,"pl_eqt":576.34,"sy_dist":27.9956,"st_teff":4174.0,"st_rad":0.62},{"pl_name":"TOI-4438 b","hostname":"TOI-4438","disc_year":2024,"discoverymethod":"Transit","pl_orbper":7.446295,"pl_rade":2.4,"pl_bmasse":4.11,"pl_eqt":446.0,"sy_dist":30.0346,"st_teff":3501.0,"st_rad":0.365},{"pl_name":"HD 8326 b","hostname":"HD 8326","disc_year":2019,"discoverymethod":"Radial Velocity","pl_orbper":158.991,"pl_rade":9.58,"pl_bmasse":66.6,"pl_eqt":287.23,"sy_dist":30.6862,"st_teff":4914.0,"st_rad":0.783181},{"pl_name":"K2-239 d","hostname":"K2-239","disc_year":2018,"discoverymethod":"Transit","pl_orbper":10.115,"pl_rade":1.1,"pl_bmasse":1.37,"pl_eqt":399.0,"sy_dist":31.0849,"st_teff":3420.0,"st_rad":0.36},{"pl_name":"TOI-4559 b","hostname":"TOI-4559","disc_year":2024,"discoverymethod":"Transit","pl_orbper":3.965991,"pl_rade":1.415,"pl_bmasse":2.59,"pl_eqt":554.16,"sy_dist":31.6354,"st_teff":3558.0,"st_rad":0.374},{"pl_name":"HD 197037 b","hostname":"HD 197037","disc_year":2012,"discoverymethod":"Radial Velocity","pl_orbper":1035.7,"pl_rade":13.9,"pl_bmasse":251.0,"pl_eqt":216.67,"sy_dist":33.1944,"st_teff":6150.0,"st_rad":1.105},{"pl_name":"HD 51608 b","hostname":"HD 51608","disc_year":2019,"discoverymethod":"Radial Velocity","pl_orbper":14.0726,"pl_rade":3.62,"pl_bmasse":12.77,"pl_eqt":759.92,"sy_dist":35.0553,"st_teff":5358.0,"st_rad":0.916136},{"pl_name":"LHS 1903 c","hostname":"LHS 1903","disc_year":2026,"discoverymethod":"Transit","pl_orbper":6.226185,"pl_rade":2.046,"pl_bmasse":4.55,"pl_eqt":559.0,"sy_dist":35.6917,"st_teff":3664.0,"st_rad":0.539},{"pl_name":"LHS 1903 e","hostname":"LHS 1903","disc_year":2026,"discoverymethod":"Transit","pl_orbper":29.31773,"pl_rade":1.732,"pl_bmasse":5.79,"pl_eqt":333.0,"sy_dist":35.6917,"st_teff":3664.0,"st_rad":0.539},{"pl_name":"TOI-5720 b","hostname":"TOI-5720","disc_year":2024,"discoverymethod":"Transit","pl_orbper":1.4344555,"pl_rade":1.09,"pl_bmasse":4.3,"pl_eqt":708.0,"sy_dist":35.8256,"st_teff":3325.0,"st_rad":0.383},{"pl_name":"HD 63454 b","hostname":"HD 63454","disc_year":2005,"discoverymethod":"Radial Velocity","pl_orbper":2.81805,"pl_rade":12.31,"pl_bmasse":79.4575,"pl_eqt":1018.06,"sy_dist":37.6894,"st_teff":4812.0,"st_rad":0.77},{"pl_name":"HD 117618 b","hostname":"HD 117618","disc_year":2004,"discoverymethod":"Radial Velocity","pl_orbper":25.8,"pl_rade":8.59,"pl_bmasse":55.30242,"pl_eqt":745.79,"sy_dist":37.7781,"st_teff":5990.0,"st_rad":1.2},{"pl_name":"HD 7449 b","hostname":"HD 7449","disc_year":2011,"discoverymethod":"Radial Velocity","pl_orbper":1270.55195,"pl_rade":12.6,"pl_bmasse":2597.92939882,"pl_eqt":183.23,"sy_dist":38.662,"st_teff":6024.0,"st_rad":0.97},{"pl_name":"HIP 19976 b","hostname":"HIP 19976","disc_year":2022,"discoverymethod":"Radial Velocity","pl_orbper":50.65905,"pl_rade":4.94,"pl_bmasse":21.61233168,"pl_eqt":378.1,"sy_dist":40.2707,"st_teff":4316.0,"st_rad":0.772319},{"pl_name":"HD 27894 d","hostname":"HD 27894","disc_year":2017,"discoverymethod":"Radial Velocity","pl_orbper":5019.54244,"pl_rade":12.7,"pl_bmasse":2063.65984665,"pl_eqt":95.87,"sy_dist":43.8214,"st_teff":4875.0,"st_rad":0.891767},{"pl_name":"K2-3 c","hostname":"K2-3","disc_year":2015,"discoverymethod":"Transit","pl_orbper":24.646729,"pl_rade":1.582,"pl_bmasse":2.68,"pl_eqt":371.8,"sy_dist":44.0727,"st_teff":3844.0,"st_rad":0.546},{"pl_name":"HD 25463 b","hostname":"HD 25463","disc_year":2023,"discoverymethod":"Transit","pl_orbper":7.0491423,"pl_rade":2.54535814,"pl_bmasse":8.7,"pl_eqt":1198.46,"sy_dist":45.6181,"st_teff":6353.0,"st_rad":1.4182},{"pl_name":"HD 26736 b","hostname":"HD 26736","disc_year":2026,"discoverymethod":"Astrometry","pl_orbper":1446.0,"pl_rade":13.0,"pl_bmasse":1144.1822652,"pl_eqt":null,"sy_dist":45.7519,"st_teff":5830.0,"st_rad":1.02428},{"pl_name":"HD 34445 d","hostname":"HD 34445","disc_year":2017,"discoverymethod":"Radial Velocity","pl_orbper":117.87,"pl_rade":6.07,"pl_bmasse":30.7,"pl_eqt":476.32,"sy_dist":46.0907,"st_teff":5836.0,"st_rad":1.38},{"pl_name":"HD 25912 b","hostname":"HD 25912","disc_year":2022,"discoverymethod":"Radial Velocity","pl_orbper":41.83156,"pl_rade":6.9,"pl_bmasse":38.13940884,"pl_eqt":579.16,"sy_dist":49.1661,"st_teff":5920.58,"st_rad":0.995896},{"pl_name":"HD 222155 b","hostname":"HD 222155","disc_year":2011,"discoverymethod":"Radial Velocity","pl_orbper":3999.0,"pl_rade":13.4,"pl_bmasse":581.62598481,"pl_eqt":164.93,"sy_dist":50.6078,"st_teff":5701.0,"st_rad":1.85},{"pl_name":"HD 200297 b","hostname":"HD 200297","disc_year":2026,"discoverymethod":"Astrometry","pl_orbper":1651.0,"pl_rade":13.6,"pl_bmasse":444.9597698,"pl_eqt":null,"sy_dist":51.0936,"st_teff":5756.04,"st_rad":0.934518},{"pl_name":"BD+45 564 b","hostname":"BD+45 564","disc_year":2021,"discoverymethod":"Radial Velocity","pl_orbper":307.88,"pl_rade":13.6,"pl_bmasse":432.24663352,"pl_eqt":238.82,"sy_dist":53.622,"st_teff":5004.0,"st_rad":0.813064},{"pl_name":"HD 212301 b","hostname":"HD 212301","disc_year":2005,"discoverymethod":"Radial Velocity","pl_orbper":2.24571,"pl_rade":14.2,"pl_bmasse":162.0933,"pl_eqt":1870.75,"sy_dist":54.2304,"st_teff":6239.0,"st_rad":1.16},{"pl_name":"HD 93351 c","hostname":"HD 93351","disc_year":2022,"discoverymethod":"Radial Velocity","pl_orbper":14010.2941,"pl_rade":12.3,"pl_bmasse":4154.01727949,"pl_eqt":74.54,"sy_dist":56.163,"st_teff":5408.0,"st_rad":0.911435},{"pl_name":"HD 217958 b","hostname":"HD 217958","disc_year":2022,"discoverymethod":"Radial Velocity","pl_orbper":2560.19774,"pl_rade":14.2,"pl_bmasse":166.54208527,"pl_eqt":169.89,"sy_dist":61.7957,"st_teff":5930.64,"st_rad":1.32619},{"pl_name":"DMPP-1 d","hostname":"DMPP-1","disc_year":2019,"discoverymethod":"Radial Velocity","pl_orbper":3.1417,"pl_rade":2.02,"pl_bmasse":4.72,"pl_eqt":1632.0,"sy_dist":62.5388,"st_teff":6196.0,"st_rad":1.26},{"pl_name":"HD 108236 e","hostname":"HD 108236","disc_year":2020,"discoverymethod":"Transit","pl_orbper":19.590025,"pl_rade":3.083,"pl_bmasse":9.71,"pl_eqt":636.0,"sy_dist":64.5978,"st_teff":5660.0,"st_rad":0.877},{"pl_name":"TOI-1648 b","hostname":"TOI-1648","disc_year":2025,"discoverymethod":"Transit","pl_orbper":7.331602,"pl_rade":2.54,"pl_bmasse":7.4,"pl_eqt":799.0,"sy_dist":69.835,"st_teff":4850.0,"st_rad":0.81},{"pl_name":"TOI-1238 b","hostname":"TOI-1238","disc_year":2022,"discoverymethod":"Transit","pl_orbper":0.764597,"pl_rade":1.21,"pl_bmasse":3.76,"pl_eqt":1133.0,"sy_dist":70.7145,"st_teff":4089.0,"st_rad":0.58},{"pl_name":"TOI-1742 b","hostname":"TOI-1742","disc_year":2024,"discoverymethod":"Transit","pl_orbper":21.269084,"pl_rade":2.36507598,"pl_bmasse":9.7,"pl_eqt":694.09,"sy_dist":72.8871,"st_teff":5815.0,"st_rad":1.131},{"pl_name":"TOI-1260 c","hostname":"TOI-1260","disc_year":2021,"discoverymethod":"Transit","pl_orbper":7.493134,"pl_rade":2.76,"pl_bmasse":13.2,"pl_eqt":651.0,"sy_dist":73.5977,"st_teff":4227.0,"st_rad":0.672},{"pl_name":"HD 67087 b","hostname":"HD 67087","disc_year":2015,"discoverymethod":"Radial Velocity","pl_orbper":352.2,"pl_rade":13.1,"pl_bmasse":973.0,"pl_eqt":365.67,"sy_dist":76.5217,"st_teff":6330.0,"st_rad":1.55},{"pl_name":"TOI-969 c","hostname":"TOI-969","disc_year":2022,"discoverymethod":"Radial Velocity","pl_orbper":1700.0,"pl_rade":12.4,"pl_bmasse":3591.4609991,"pl_eqt":96.4,"sy_dist":77.2554,"st_teff":4435.0,"st_rad":0.671},{"pl_name":"TOI-969 b","hostname":"TOI-969","disc_year":2022,"discoverymethod":"Transit","pl_orbper":1.8237305,"pl_rade":2.765,"pl_bmasse":9.1,"pl_eqt":941.0,"sy_dist":77.2554,"st_teff":4435.0,"st_rad":0.671},{"pl_name":"TOI-1105 b","hostname":"TOI-1105","disc_year":2026,"discoverymethod":"Transit","pl_orbper":10.86818410933,"pl_rade":3.05823658,"pl_bmasse":9.58,"pl_eqt":756.37,"sy_dist":79.5225,"st_teff":4678.46,"st_rad":0.755833},{"pl_name":"TOI-5817 b","hostname":"TOI-5817","disc_year":2025,"discoverymethod":"Transit","pl_orbper":15.61031,"pl_rade":3.08,"pl_bmasse":10.3,"pl_eqt":950.0,"sy_dist":80.7542,"st_teff":5770.0,"st_rad":1.427},{"pl_name":"TOI-5803 b","hostname":"TOI-5803","disc_year":2023,"discoverymethod":"Transit","pl_orbper":5.38305,"pl_rade":3.2732,"pl_bmasse":10.7,"pl_eqt":678.87,"sy_dist":84.0126,"st_teff":5134.0,"st_rad":0.7625},{"pl_name":"Kepler-408 b","hostname":"Kepler-408","disc_year":2014,"discoverymethod":"Transit","pl_orbper":2.46502,"pl_rade":0.82,"pl_bmasse":5.0,"pl_eqt":1561.0,"sy_dist":88.7832,"st_teff":6104.0,"st_rad":1.23},{"pl_name":"TOI-697 b","hostname":"TOI-697","disc_year":2026,"discoverymethod":"Transit","pl_orbper":8.60788713593,"pl_rade":2.35859364,"pl_bmasse":6.16,"pl_eqt":839.8,"sy_dist":93.7714,"st_teff":5681.95,"st_rad":0.968149},{"pl_name":"HD 120056 b","hostname":"HD 120056","disc_year":2026,"discoverymethod":"Astrometry","pl_orbper":324.5,"pl_rade":12.5,"pl_bmasse":3178.28407,"pl_eqt":null,"sy_dist":95.5659,"st_teff":5764.25,"st_rad":2.29235},{"pl_name":"Kepler-446 b","hostname":"Kepler-446","disc_year":2015,"discoverymethod":"Transit","pl_orbper":1.565409,"pl_rade":1.5,"pl_bmasse":2.86,"pl_eqt":648.0,"sy_dist":96.339,"st_teff":3359.0,"st_rad":0.24},{"pl_name":"TOI-762 A b","hostname":"TOI-762 A","disc_year":2024,"discoverymethod":"Transit","pl_orbper":3.4716826,"pl_rade":8.33948164,"pl_bmasse":79.77493016,"pl_eqt":555.4,"sy_dist":98.4458,"st_teff":3266.0,"st_rad":0.425},{"pl_name":"Kepler-504 b","hostname":"Kepler-504","disc_year":2016,"discoverymethod":"Transit","pl_orbper":9.549275422,"pl_rade":1.59,"pl_bmasse":3.15,"pl_eqt":374.0,"sy_dist":99.0688,"st_teff":3519.0,"st_rad":0.33},{"pl_name":"HD 77946 b","hostname":"HD 77946","disc_year":2024,"discoverymethod":"Transit","pl_orbper":6.527363,"pl_rade":2.89646124,"pl_bmasse":10.9,"pl_eqt":1128.86,"sy_dist":99.451,"st_teff":6007.0,"st_rad":1.3174},{"pl_name":"TOI-251 b","hostname":"TOI-251","disc_year":2021,"discoverymethod":"Transit","pl_orbper":4.93777,"pl_rade":2.74,"pl_bmasse":317.83,"pl_eqt":1041.19,"sy_dist":99.523,"st_teff":5875.0,"st_rad":0.881},{"pl_name":"TOI-1244 b","hostname":"TOI-1244","disc_year":2024,"discoverymethod":"Transit","pl_orbper":6.400316483,"pl_rade":2.467,"pl_bmasse":6.6,"pl_eqt":714.86,"sy_dist":102.551,"st_teff":4599.0,"st_rad":0.721},{"pl_name":"TOI-7550 b","hostname":"TOI-7550","disc_year":2026,"discoverymethod":"Transit","pl_orbper":4.984407,"pl_rade":2.9,"pl_bmasse":8.75,"pl_eqt":938.34,"sy_dist":103.36,"st_teff":3775.0,"st_rad":0.631148},{"pl_name":"TOI-1268 b","hostname":"TOI-1268","disc_year":2022,"discoverymethod":"Transit","pl_orbper":8.1577094,"pl_rade":9.1,"pl_bmasse":96.4,"pl_eqt":918.9,"sy_dist":109.557,"st_teff":5300.0,"st_rad":0.92},{"pl_name":"HD 99283 b","hostname":"HD 99283","disc_year":2021,"discoverymethod":"Radial Velocity","pl_orbper":310.4,"pl_rade":13.8,"pl_bmasse":308.29355479,"pl_eqt":759.06,"sy_dist":111.093,"st_teff":4886.0,"st_rad":11.21},{"pl_name":"TOI-201 d","hostname":"TOI-201","disc_year":2026,"discoverymethod":"Transit","pl_orbper":5.84889,"pl_rade":1.39,"pl_bmasse":5.8,"pl_eqt":1337.6,"sy_dist":113.825,"st_teff":6423.0,"st_rad":1.31},{"pl_name":"K2-216 b","hostname":"K2-216","disc_year":2018,"discoverymethod":"Transit","pl_orbper":2.1748,"pl_rade":1.75,"pl_bmasse":8.0,"pl_eqt":1103.0,"sy_dist":115.461,"st_teff":4503.0,"st_rad":0.72},{"pl_name":"TOI-1839 b","hostname":"TOI-1839","disc_year":2026,"discoverymethod":"Transit","pl_orbper":1.4237828,"pl_rade":2.27,"pl_bmasse":7.1,"pl_eqt":1585.0,"sy_dist":116.086,"st_teff":5347.0,"st_rad":0.89},{"pl_name":"TIC 260969020 b","hostname":"TIC 260969020","disc_year":2026,"discoverymethod":"Transit","pl_orbper":8.48584501953,"pl_rade":2.22686612,"pl_bmasse":5.59,"pl_eqt":null,"sy_dist":121.222,"st_teff":4572.94,"st_rad":0.68988},{"pl_name":"HD 33142 b","hostname":"HD 33142","disc_year":2011,"discoverymethod":"Radial Velocity","pl_orbper":330.0,"pl_rade":13.7,"pl_bmasse":400.46379282,"pl_eqt":477.5,"sy_dist":121.375,"st_teff":5025.4,"st_rad":4.17},{"pl_name":"TOI-5968 b","hostname":"TOI-5968","disc_year":2026,"discoverymethod":"Transit","pl_orbper":9.21504,"pl_rade":2.69,"pl_bmasse":7.7,"pl_eqt":956.0,"sy_dist":122.831,"st_teff":5940.0,"st_rad":1.05723},{"pl_name":"Kepler-78 b","hostname":"Kepler-78","disc_year":2013,"discoverymethod":"Transit","pl_orbper":0.35500745,"pl_rade":1.201,"pl_bmasse":1.68,"pl_eqt":2223.0,"sy_dist":124.376,"st_teff":5058.0,"st_rad":0.7475},{"pl_name":"TOI-2295 b","hostname":"TOI-2295","disc_year":2024,"discoverymethod":"Transit","pl_orbper":30.033302,"pl_rade":16.47720163,"pl_bmasse":278.09985612,"pl_eqt":747.0,"sy_dist":126.279,"st_teff":5730.0,"st_rad":1.459},{"pl_name":"HD 102888 b","hostname":"HD 102888","disc_year":2025,"discoverymethod":"Radial Velocity","pl_orbper":252.06,"pl_rade":12.8,"pl_bmasse":1808.44363583,"pl_eqt":688.63,"sy_dist":126.484,"st_teff":4990.0,"st_rad":8.6},{"pl_name":"K2-228 b","hostname":"K2-228","disc_year":2018,"discoverymethod":"Transit","pl_orbper":2.69828,"pl_rade":1.21,"pl_bmasse":1.92,"pl_eqt":914.0,"sy_dist":129.46,"st_teff":4715.0,"st_rad":0.65},{"pl_name":"TOI-5108 b","hostname":"TOI-5108","disc_year":2025,"discoverymethod":"Transit","pl_orbper":6.753581,"pl_rade":6.6,"pl_bmasse":32.0,"pl_eqt":1180.0,"sy_dist":130.919,"st_teff":5808.0,"st_rad":1.29},{"pl_name":"TOI-4495 b","hostname":"TOI-4495","disc_year":2026,"discoverymethod":"Transit","pl_orbper":2.56699,"pl_rade":2.483,"pl_bmasse":7.7,"pl_eqt":1735.0,"sy_dist":132.214,"st_teff":6210.0,"st_rad":1.309},{"pl_name":"TIC 153919886 b","hostname":"TIC 153919886","disc_year":2026,"discoverymethod":"Transit","pl_orbper":2.10510492329,"pl_rade":2.70601108,"pl_bmasse":7.78,"pl_eqt":null,"sy_dist":132.33,"st_teff":4137.16,"st_rad":0.591697},{"pl_name":"K2-90 c","hostname":"K2-90","disc_year":2016,"discoverymethod":"Transit","pl_orbper":2.900706,"pl_rade":1.3,"pl_bmasse":2.24,"pl_eqt":908.07,"sy_dist":134.188,"st_teff":4421.98,"st_rad":0.634754},{"pl_name":"K2-165 d","hostname":"K2-165","disc_year":2018,"discoverymethod":"Transit","pl_orbper":14.101361,"pl_rade":2.64809498,"pl_bmasse":7.5,"pl_eqt":629.38,"sy_dist":134.591,"st_teff":5185.0,"st_rad":0.803827},{"pl_name":"HD 10442 b","hostname":"HD 10442","disc_year":2014,"discoverymethod":"Radial Velocity","pl_orbper":1032.3,"pl_rade":13.6,"pl_bmasse":472.61321,"pl_eqt":234.49,"sy_dist":135.374,"st_teff":4912.0,"st_rad":1.97},{"pl_name":"WASP-38 b","hostname":"WASP-38","disc_year":2010,"discoverymethod":"Transit","pl_orbper":6.87188,"pl_rade":13.78707,"pl_bmasse":1093.3352,"pl_eqt":1250.0,"sy_dist":136.24,"st_teff":6180.0,"st_rad":1.52},{"pl_name":"HD 143811 AB b","hostname":"HD 143811 A","disc_year":2025,"discoverymethod":"Imaging","pl_orbper":117000.0,"pl_rade":15.69257298,"pl_bmasse":1938.7532827,"pl_eqt":1042.0,"sy_dist":136.608,"st_teff":6791.0,"st_rad":1.68398},{"pl_name":"TOI-5595 b","hostname":"TOI-5595","disc_year":2026,"discoverymethod":"Transit","pl_orbper":5.99002553853,"pl_rade":4.73740402,"pl_bmasse":20.1,"pl_eqt":621.0,"sy_dist":136.955,"st_teff":4417.3,"st_rad":0.743344},{"pl_name":"HD 95089 c","hostname":"HD 95089","disc_year":2016,"discoverymethod":"Radial Velocity","pl_orbper":1785.0,"pl_rade":13.1,"pl_bmasse":1096.5135,"pl_eqt":292.91,"sy_dist":136.957,"st_teff":4918.0,"st_rad":5.08},{"pl_name":"HD 100655 b","hostname":"HD 100655","disc_year":2011,"discoverymethod":"Radial Velocity","pl_orbper":157.57001,"pl_rade":13.5,"pl_bmasse":511.7063,"pl_eqt":907.14,"sy_dist":137.178,"st_teff":4891.0,"st_rad":10.06},{"pl_name":"HD 89703 b","hostname":"HD 89703","disc_year":2026,"discoverymethod":"Astrometry","pl_orbper":457.0,"pl_rade":12.2,"pl_bmasse":5085.254512,"pl_eqt":null,"sy_dist":137.703,"st_teff":4687.0,"st_rad":6.26664},{"pl_name":"DMPP-2 d","hostname":"DMPP-2","disc_year":2026,"discoverymethod":"Radial Velocity","pl_orbper":16.491,"pl_rade":11.6,"pl_bmasse":91.79,"pl_eqt":1105.06,"sy_dist":137.94,"st_teff":6500.0,"st_rad":1.78},{"pl_name":"TOI-1249 b","hostname":"TOI-1249","disc_year":2024,"discoverymethod":"Transit","pl_orbper":13.079151,"pl_rade":3.2710301,"pl_bmasse":11.9,"pl_eqt":726.89,"sy_dist":139.49,"st_teff":5497.0,"st_rad":0.9785},{"pl_name":"HD 96063 b","hostname":"HD 96063","disc_year":2011,"discoverymethod":"Radial Velocity","pl_orbper":362.5,"pl_rade":13.7,"pl_bmasse":403.6441,"pl_eqt":500.75,"sy_dist":140.065,"st_teff":5020.0,"st_rad":4.75},{"pl_name":"TOI-669 b","hostname":"TOI-669","disc_year":2023,"discoverymethod":"Transit","pl_orbper":3.945152,"pl_rade":2.58606487,"pl_bmasse":10.0,"pl_eqt":1124.85,"sy_dist":142.867,"st_teff":5597.0,"st_rad":0.9882},{"pl_name":"K2-251 b","hostname":"K2-251","disc_year":2018,"discoverymethod":"Transit","pl_orbper":9.30075,"pl_rade":2.35,"pl_bmasse":6.12,"pl_eqt":437.0,"sy_dist":147.03,"st_teff":3717.0,"st_rad":0.49},{"pl_name":"HD 13167 b","hostname":"HD 13167","disc_year":2018,"discoverymethod":"Radial Velocity","pl_orbper":2613.0,"pl_rade":13.1,"pl_bmasse":1052.0173,"pl_eqt":208.79,"sy_dist":148.934,"st_teff":5671.0,"st_rad":2.39},{"pl_name":"WASP-74 b","hostname":"WASP-74","disc_year":2015,"discoverymethod":"Transit","pl_orbper":2.13775,"pl_rade":15.24424,"pl_bmasse":228.8376,"pl_eqt":1865.0,"sy_dist":149.216,"st_teff":5990.0,"st_rad":1.42},{"pl_name":"TOI-5160 b","hostname":"TOI-5160","disc_year":2026,"discoverymethod":"Transit","pl_orbper":4.280773256,"pl_rade":2.39729851,"pl_bmasse":6.33,"pl_eqt":1016.0,"sy_dist":151.465,"st_teff":5622.14,"st_rad":1.03315},{"pl_name":"TIC 65612701 b","hostname":"TIC 65612701","disc_year":2026,"discoverymethod":"Transit","pl_orbper":10.22467974953,"pl_rade":5.07802804,"pl_bmasse":22.7,"pl_eqt":null,"sy_dist":151.624,"st_teff":5692.29,"st_rad":1.73709},{"pl_name":"TOI-1478 b","hostname":"TOI-1478","disc_year":2021,"discoverymethod":"Transit","pl_orbper":10.1802117,"pl_rade":11.99360935,"pl_bmasse":279.68899816,"pl_eqt":918.0,"sy_dist":152.892,"st_teff":5597.0,"st_rad":1.048},{"pl_name":"HD 125390 b","hostname":"HD 125390","disc_year":2019,"discoverymethod":"Radial Velocity","pl_orbper":1757.39151,"pl_rade":11.9,"pl_bmasse":8646.20398403,"pl_eqt":320.26,"sy_dist":153.647,"st_teff":4882.0,"st_rad":6.47},{"pl_name":"HD 11343 c","hostname":"HIP 8541","disc_year":2022,"discoverymethod":"Radial Velocity","pl_orbper":228.53731,"pl_rade":13.9,"pl_bmasse":255.53403923,"pl_eqt":613.29,"sy_dist":155.121,"st_teff":4672.0,"st_rad":6.84},{"pl_name":"K2-32 e","hostname":"K2-32","disc_year":2019,"discoverymethod":"Transit","pl_orbper":4.34934,"pl_rade":1.212,"pl_bmasse":2.1,"pl_eqt":1066.0,"sy_dist":157.682,"st_teff":5271.0,"st_rad":0.86},{"pl_name":"K2-123 b","hostname":"K2-123","disc_year":2017,"discoverymethod":"Transit","pl_orbper":30.951524,"pl_rade":2.76,"pl_bmasse":8.05,"pl_eqt":338.0,"sy_dist":161.555,"st_teff":4035.0,"st_rad":0.59},{"pl_name":"K2-408 b","hostname":"K2-408","disc_year":2022,"discoverymethod":"Transit","pl_orbper":20.978959,"pl_rade":1.677,"pl_bmasse":3.45,"pl_eqt":null,"sy_dist":162.306,"st_teff":5335.0,"st_rad":0.784},{"pl_name":"Kepler-398 c","hostname":"Kepler-398","disc_year":2014,"discoverymethod":"Transit","pl_orbper":11.419412,"pl_rade":1.01,"pl_bmasse":1.01,"pl_eqt":536.0,"sy_dist":177.355,"st_teff":4493.0,"st_rad":0.613},{"pl_name":"TIC 24750448 c","hostname":"TIC 24750448","disc_year":2026,"discoverymethod":"Transit","pl_orbper":10.14385270726,"pl_rade":3.09028272,"pl_bmasse":9.75,"pl_eqt":null,"sy_dist":178.146,"st_teff":4545.43,"st_rad":0.713599},{"pl_name":"TIC 24750448 b","hostname":"TIC 24750448","disc_year":2026,"discoverymethod":"Transit","pl_orbper":3.59159193029,"pl_rade":2.43722231,"pl_bmasse":6.51,"pl_eqt":null,"sy_dist":178.146,"st_teff":4545.43,"st_rad":0.713599},{"pl_name":"TOI-1281 b","hostname":"TOI-1281","disc_year":2026,"discoverymethod":"Transit","pl_orbper":6.390997,"pl_rade":2.68,"pl_bmasse":7.65,"pl_eqt":1227.0,"sy_dist":178.259,"st_teff":6191.0,"st_rad":1.32349},{"pl_name":"K2-37 c","hostname":"K2-37","disc_year":2016,"discoverymethod":"Transit","pl_orbper":6.42966,"pl_rade":2.41,"pl_bmasse":6.39,"pl_eqt":839.0,"sy_dist":179.943,"st_teff":5352.0,"st_rad":0.809},{"pl_name":"Pr0201 b","hostname":"Pr0201","disc_year":2012,"discoverymethod":"Radial Velocity","pl_orbper":4.4264,"pl_rade":14.2,"pl_bmasse":171.6282,"pl_eqt":1303.39,"sy_dist":180.64,"st_teff":6174.0,"st_rad":1.15},{"pl_name":"TOI-6158 b","hostname":"TOI-6158","disc_year":2026,"discoverymethod":"Transit","pl_orbper":3.0446899,"pl_rade":10.4,"pl_bmasse":135.0,"pl_eqt":636.0,"sy_dist":180.96,"st_teff":3467.0,"st_rad":0.476},{"pl_name":"TOI-5143 c","hostname":"TOI-5143","disc_year":2025,"discoverymethod":"Transit","pl_orbper":5.2097118,"pl_rade":16.25302201,"pl_bmasse":null,"pl_eqt":904.48,"sy_dist":181.38,"st_teff":5183.0,"st_rad":0.852},{"pl_name":"TOI-4578 b","hostname":"TOI-4578","disc_year":2026,"discoverymethod":"Transit","pl_orbper":8.62392630369,"pl_rade":2.26974262,"pl_bmasse":5.77,"pl_eqt":842.42,"sy_dist":182.249,"st_teff":5951.32,"st_rad":0.878735},{"pl_name":"HD 131724 b","hostname":"HD 131724","disc_year":2026,"discoverymethod":"Astrometry","pl_orbper":539.0,"pl_rade":12.1,"pl_bmasse":6038.739733,"pl_eqt":null,"sy_dist":185.797,"st_teff":4766.0,"st_rad":12.128},{"pl_name":"WASP-104 b","hostname":"WASP-104","disc_year":2014,"discoverymethod":"Transit","pl_orbper":1.7554137,"pl_rade":12.745,"pl_bmasse":404.263,"pl_eqt":1516.0,"sy_dist":185.932,"st_teff":5475.0,"st_rad":0.963},{"pl_name":"TOI-6954 b","hostname":"TOI-6954","disc_year":2026,"discoverymethod":"Transit","pl_orbper":4.02074127419,"pl_rade":3.63524486,"pl_bmasse":12.8,"pl_eqt":930.0,"sy_dist":190.042,"st_teff":5170.87,"st_rad":0.947112},{"pl_name":"Kepler-94 b","hostname":"Kepler-94","disc_year":2014,"discoverymethod":"Transit","pl_orbper":2.50806,"pl_rade":3.51,"pl_bmasse":10.84,"pl_eqt":997.0,"sy_dist":191.904,"st_teff":4781.0,"st_rad":0.76},{"pl_name":"K2-38 b","hostname":"K2-38","disc_year":2016,"discoverymethod":"Transit","pl_orbper":4.01593,"pl_rade":1.54,"pl_bmasse":7.3,"pl_eqt":1266.0,"sy_dist":192.69,"st_teff":5731.0,"st_rad":1.06},{"pl_name":"K2-38 c","hostname":"K2-38","disc_year":2016,"discoverymethod":"Transit","pl_orbper":10.56103,"pl_rade":2.29,"pl_bmasse":8.3,"pl_eqt":916.0,"sy_dist":192.69,"st_teff":5731.0,"st_rad":1.06},{"pl_name":"TOI-2158 c","hostname":"TOI-2158","disc_year":2026,"discoverymethod":"Radial Velocity","pl_orbper":414.5,"pl_rade":13.5,"pl_bmasse":514.88201934,"pl_eqt":null,"sy_dist":198.473,"st_teff":5673.0,"st_rad":1.32},{"pl_name":"K2-261 b","hostname":"K2-261","disc_year":2018,"discoverymethod":"Transit","pl_orbper":11.6334681,"pl_rade":9.26982704,"pl_bmasse":68.96876432,"pl_eqt":1036.0,"sy_dist":213.283,"st_teff":5490.0,"st_rad":1.663},{"pl_name":"HD 102329 c","hostname":"HD 102329","disc_year":2016,"discoverymethod":"Radial Velocity","pl_orbper":1123.0,"pl_rade":13.5,"pl_bmasse":483.1016,"pl_eqt":null,"sy_dist":217.107,"st_teff":4830.0,"st_rad":6.3},{"pl_name":"K2-254 b","hostname":"K2-254","disc_year":2018,"discoverymethod":"Transit","pl_orbper":4.09639,"pl_rade":1.63,"pl_bmasse":3.29,"pl_eqt":791.0,"sy_dist":227.775,"st_teff":4629.0,"st_rad":0.67},{"pl_name":"XO-6 b","hostname":"XO-6","disc_year":2016,"discoverymethod":"Transit","pl_orbper":3.7650007,"pl_rade":23.20263,"pl_bmasse":1398.452,"pl_eqt":1577.0,"sy_dist":235.479,"st_teff":6720.0,"st_rad":1.93},{"pl_name":"KELT-6 c","hostname":"KELT-6","disc_year":2015,"discoverymethod":"Radial Velocity","pl_orbper":1276.0,"pl_rade":13.0,"pl_bmasse":1179.1493,"pl_eqt":241.9,"sy_dist":240.726,"st_teff":6272.0,"st_rad":1.529},{"pl_name":"Kepler-1994 b","hostname":"Kepler-1994","disc_year":2023,"discoverymethod":"Transit","pl_orbper":4.61225043,"pl_rade":0.51,"pl_bmasse":0.087,"pl_eqt":1032.0,"sy_dist":241.991,"st_teff":5495.0,"st_rad":0.961},{"pl_name":"TOI-7510 b","hostname":"TOI-7510","disc_year":2025,"discoverymethod":"Transit","pl_orbper":11.530869,"pl_rade":7.31,"pl_bmasse":18.1,"pl_eqt":878.0,"sy_dist":249.006,"st_teff":5720.0,"st_rad":1.035},{"pl_name":"Kepler-1074 b","hostname":"Kepler-1074","disc_year":2016,"discoverymethod":"Transit","pl_orbper":5.94566534,"pl_rade":1.25,"pl_bmasse":2.1,"pl_eqt":568.0,"sy_dist":250.817,"st_teff":4002.0,"st_rad":0.57},{"pl_name":"TIC 4672985 b","hostname":"TIC 4672985","disc_year":2024,"discoverymethod":"Transit","pl_orbper":69.048,"pl_rade":11.5004142,"pl_bmasse":4049.13390518,"pl_eqt":517.2,"sy_dist":253.385,"st_teff":5757.0,"st_rad":1.15},{"pl_name":"TOI-1226 b","hostname":"TOI-1226","disc_year":2026,"discoverymethod":"Transit","pl_orbper":3.92880881576,"pl_rade":2.4101112,"pl_bmasse":6.39,"pl_eqt":1123.44,"sy_dist":257.93,"st_teff":5434.91,"st_rad":0.986943},{"pl_name":"HD 81817 b","hostname":"HD 81817","disc_year":2020,"discoverymethod":"Radial Velocity","pl_orbper":1021.20159,"pl_rade":12.0,"pl_bmasse":7668.5638041,"pl_eqt":1016.37,"sy_dist":269.126,"st_teff":4140.0,"st_rad":83.8},{"pl_name":"K2-289 b","hostname":"K2-289","disc_year":2019,"discoverymethod":"Transit","pl_orbper":13.156969,"pl_rade":9.1,"pl_bmasse":61.0,"pl_eqt":753.0,"sy_dist":274.3,"st_teff":5529.0,"st_rad":1.025},{"pl_name":"K2-396 b","hostname":"K2-396","disc_year":2022,"discoverymethod":"Transit","pl_orbper":0.673862,"pl_rade":1.579,"pl_bmasse":3.12,"pl_eqt":null,"sy_dist":274.864,"st_teff":5236.0,"st_rad":0.92},{"pl_name":"K2-224 c","hostname":"K2-224","disc_year":2018,"discoverymethod":"Transit","pl_orbper":10.09489,"pl_rade":2.41,"pl_bmasse":6.39,"pl_eqt":764.0,"sy_dist":275.255,"st_teff":5620.0,"st_rad":0.84},{"pl_name":"HAT-P-57 b","hostname":"HAT-P-57","disc_year":2015,"discoverymethod":"Transit","pl_orbper":2.4653,"pl_rade":19.50366,"pl_bmasse":448.1403,"pl_eqt":2200.0,"sy_dist":279.86,"st_teff":6330.0,"st_rad":1.85},{"pl_name":"K2-270 b","hostname":"K2-270","disc_year":2018,"discoverymethod":"Transit","pl_orbper":1.543069,"pl_rade":1.38,"pl_bmasse":2.48,"pl_eqt":1203.0,"sy_dist":280.518,"st_teff":4877.0,"st_rad":0.77},{"pl_name":"TOI-2147 b","hostname":"TOI-2147","disc_year":2026,"discoverymethod":"Transit","pl_orbper":26.20518,"pl_rade":10.5,"pl_bmasse":116.0,"pl_eqt":820.0,"sy_dist":282.108,"st_teff":5983.0,"st_rad":1.39},{"pl_name":"HATS-1 b","hostname":"HATS-1","disc_year":2012,"discoverymethod":"Transit","pl_orbper":3.446459,"pl_rade":14.594,"pl_bmasse":589.55,"pl_eqt":1359.0,"sy_dist":283.971,"st_teff":5870.0,"st_rad":1.038},{"pl_name":"TIC 320419023 b","hostname":"TIC 320419023","disc_year":2026,"discoverymethod":"Transit","pl_orbper":5.26375651589,"pl_rade":2.77280763,"pl_bmasse":8.11,"pl_eqt":null,"sy_dist":288.893,"st_teff":5703.36,"st_rad":0.952319},{"pl_name":"HAT-P-46 b","hostname":"HAT-P-46","disc_year":2014,"discoverymethod":"Transit","pl_orbper":4.463129,"pl_rade":14.392,"pl_bmasse":156.684,"pl_eqt":1458.0,"sy_dist":290.736,"st_teff":6120.0,"st_rad":1.396},{"pl_name":"Kepler-1713 b","hostname":"Kepler-1713","disc_year":2021,"discoverymethod":"Transit","pl_orbper":18.01160049,"pl_rade":1.71673535,"pl_bmasse":3.59,"pl_eqt":900.0,"sy_dist":295.293,"st_teff":6477.0,"st_rad":1.459},{"pl_name":"Kepler-1912 b","hostname":"Kepler-1912","disc_year":2021,"discoverymethod":"Transit","pl_orbper":6.059219837,"pl_rade":1.35670508,"pl_bmasse":2.41,"pl_eqt":976.0,"sy_dist":297.017,"st_teff":5734.0,"st_rad":0.962},{"pl_name":"TOI-4914 b","hostname":"TOI-4914","disc_year":2024,"discoverymethod":"Transit","pl_orbper":10.60057,"pl_rade":12.87,"pl_bmasse":227.0,"pl_eqt":894.0,"sy_dist":299.89,"st_teff":5805.0,"st_rad":1.0},{"pl_name":"Kepler-533 b","hostname":"Kepler-533","disc_year":2016,"discoverymethod":"Transit","pl_orbper":28.51120525,"pl_rade":3.38,"pl_bmasse":11.4,"pl_eqt":423.0,"sy_dist":302.955,"st_teff":4758.0,"st_rad":0.72},{"pl_name":"TOI-4747 b","hostname":"TOI-4747","disc_year":2026,"discoverymethod":"Transit","pl_orbper":5.21924158592,"pl_rade":3.95803201,"pl_bmasse":14.8,"pl_eqt":1035.0,"sy_dist":304.615,"st_teff":5595.08,"st_rad":0.988751},{"pl_name":"Kepler-1680 b","hostname":"Kepler-1680","disc_year":2020,"discoverymethod":"Transit","pl_orbper":8.77424,"pl_rade":1.35954736,"pl_bmasse":2.42,"pl_eqt":771.0,"sy_dist":310.315,"st_teff":5021.0,"st_rad":0.723259},{"pl_name":"EPIC 249893012 d","hostname":"EPIC 249893012","disc_year":2020,"discoverymethod":"Transit","pl_orbper":35.747,"pl_rade":3.94,"pl_bmasse":10.18,"pl_eqt":752.0,"sy_dist":321.296,"st_teff":5430.0,"st_rad":1.71},{"pl_name":"Kepler-1558 b","hostname":"Kepler-1558","disc_year":2016,"discoverymethod":"Transit","pl_orbper":3.50470358,"pl_rade":0.68,"pl_bmasse":0.244,"pl_eqt":1019.0,"sy_dist":325.737,"st_teff":5101.0,"st_rad":0.79},{"pl_name":"TOI-2421 b","hostname":"TOI-2421","disc_year":2022,"discoverymethod":"Transit","pl_orbper":4.3474032,"pl_rade":10.36830715,"pl_bmasse":105.83685953,"pl_eqt":1534.0,"sy_dist":327.927,"st_teff":5607.0,"st_rad":1.75},{"pl_name":"Kepler-197 d","hostname":"Kepler-197","disc_year":2014,"discoverymethod":"Transit","pl_orbper":15.677563,"pl_rade":1.22,"pl_bmasse":1.98,"pl_eqt":810.0,"sy_dist":330.575,"st_teff":6004.0,"st_rad":1.12},{"pl_name":"Kepler-197 c","hostname":"Kepler-197","disc_year":2014,"discoverymethod":"Transit","pl_orbper":10.349695,"pl_rade":1.23,"pl_bmasse":5.3,"pl_eqt":930.0,"sy_dist":330.575,"st_teff":6004.0,"st_rad":1.12},{"pl_name":"K2-186 b","hostname":"K2-186","disc_year":2018,"discoverymethod":"Transit","pl_orbper":41.474219,"pl_rade":3.17207779,"pl_bmasse":10.2,"pl_eqt":null,"sy_dist":330.739,"st_teff":5784.0,"st_rad":0.98083},{"pl_name":"K2-187 e","hostname":"K2-187","disc_year":2018,"discoverymethod":"Transit","pl_orbper":13.606629,"pl_rade":1.9,"pl_bmasse":4.27,"pl_eqt":698.0,"sy_dist":330.916,"st_teff":5438.0,"st_rad":0.83},{"pl_name":"TOI-5335 b","hostname":"TOI-5335","disc_year":2026,"discoverymethod":"Transit","pl_orbper":3.61365988443,"pl_rade":4.02422162,"pl_bmasse":15.3,"pl_eqt":1048.0,"sy_dist":331.289,"st_teff":5528.92,"st_rad":0.916633},{"pl_name":"TOI-1294 b","hostname":"TOI-1294","disc_year":2024,"discoverymethod":"Transit","pl_orbper":3.915292,"pl_rade":10.12369881,"pl_bmasse":63.9,"pl_eqt":1392.74,"sy_dist":332.648,"st_teff":5718.0,"st_rad":1.5566},{"pl_name":"Kepler-1629 b","hostname":"Kepler-1629","disc_year":2016,"discoverymethod":"Transit","pl_orbper":3.87595807,"pl_rade":0.77,"pl_bmasse":0.381,"pl_eqt":1081.0,"sy_dist":336.09,"st_teff":5776.0,"st_rad":1.01},{"pl_name":"CoRoT-10 b","hostname":"CoRoT-10","disc_year":2010,"discoverymethod":"Transit","pl_orbper":13.2406,"pl_rade":10.87,"pl_bmasse":874.0,"pl_eqt":600.0,"sy_dist":338.386,"st_teff":5075.0,"st_rad":0.79},{"pl_name":"Kepler-1063 b","hostname":"Kepler-1063","disc_year":2016,"discoverymethod":"Transit","pl_orbper":14.07971466,"pl_rade":1.49,"pl_bmasse":2.83,"pl_eqt":931.0,"sy_dist":343.226,"st_teff":5945.0,"st_rad":1.14},{"pl_name":"Kepler-98 b","hostname":"Kepler-98","disc_year":2014,"discoverymethod":"Transit","pl_orbper":1.54168,"pl_rade":1.99,"pl_bmasse":3.55,"pl_eqt":1592.0,"sy_dist":350.315,"st_teff":5539.0,"st_rad":1.11},{"pl_name":"Kepler-1800 b","hostname":"Kepler-1800","disc_year":2021,"discoverymethod":"Transit","pl_orbper":4.562029839,"pl_rade":0.99679734,"pl_bmasse":0.961,"pl_eqt":1533.0,"sy_dist":350.455,"st_teff":5343.0,"st_rad":2.506},{"pl_name":"HAT-P-52 b","hostname":"HAT-P-52","disc_year":2015,"discoverymethod":"Transit","pl_orbper":2.7535953,"pl_rade":11.309881,"pl_bmasse":259.98494,"pl_eqt":1218.0,"sy_dist":361.155,"st_teff":5131.0,"st_rad":0.893},{"pl_name":"Kepler-1087 b","hostname":"Kepler-1087","disc_year":2016,"discoverymethod":"Transit","pl_orbper":0.693842855,"pl_rade":0.61,"pl_bmasse":0.165,"pl_eqt":2161.0,"sy_dist":362.623,"st_teff":5589.0,"st_rad":0.94},{"pl_name":"WASP-64 b","hostname":"WASP-64","disc_year":2012,"discoverymethod":"Transit","pl_orbper":1.5732918,"pl_rade":14.247,"pl_bmasse":403.945,"pl_eqt":1689.0,"sy_dist":369.926,"st_teff":5400.0,"st_rad":1.058},{"pl_name":"Kepler-1718 b","hostname":"Kepler-1718","disc_year":2021,"discoverymethod":"Transit","pl_orbper":135.1880035,"pl_rade":2.5685207,"pl_bmasse":7.12,"pl_eqt":345.0,"sy_dist":375.522,"st_teff":5731.0,"st_rad":0.906},{"pl_name":"Kepler-547 b","hostname":"Kepler-547","disc_year":2016,"discoverymethod":"Transit","pl_orbper":6.010384289,"pl_rade":4.0,"pl_bmasse":15.1,"pl_eqt":768.0,"sy_dist":378.972,"st_teff":4828.0,"st_rad":0.73},{"pl_name":"Kepler-316 c","hostname":"Kepler-316","disc_year":2014,"discoverymethod":"Transit","pl_orbper":6.827766,"pl_rade":1.16,"pl_bmasse":1.65,"pl_eqt":577.0,"sy_dist":384.938,"st_teff":4204.0,"st_rad":0.52},{"pl_name":"TOI-1295 b","hostname":"TOI-1295","disc_year":2024,"discoverymethod":"Transit","pl_orbper":3.1968838,"pl_rade":15.69257298,"pl_bmasse":451.31633794,"pl_eqt":2360.0,"sy_dist":388.227,"st_teff":6280.0,"st_rad":1.7},{"pl_name":"TIC 290487717 b","hostname":"TIC 290487717","disc_year":2026,"discoverymethod":"Transit","pl_orbper":3.400818229,"pl_rade":6.63777941,"pl_bmasse":35.7,"pl_eqt":null,"sy_dist":395.574,"st_teff":5328.97,"st_rad":0.943767},{"pl_name":"TOI-375 b","hostname":"TOI-375","disc_year":2026,"discoverymethod":"Transit","pl_orbper":9.45469,"pl_rade":10.77183045,"pl_bmasse":236.78216321,"pl_eqt":1373.0,"sy_dist":396.213,"st_teff":5259.9,"st_rad":2.9},{"pl_name":"Kepler-128 b","hostname":"Kepler-128","disc_year":2013,"discoverymethod":"Transit","pl_orbper":15.0,"pl_rade":1.421,"pl_bmasse":3.79,"pl_eqt":968.0,"sy_dist":396.379,"st_teff":6072.0,"st_rad":1.659},{"pl_name":"Kepler-1542 b","hostname":"Kepler-1542","disc_year":2016,"discoverymethod":"Transit","pl_orbper":3.95116882,"pl_rade":0.76,"pl_bmasse":0.363,"pl_eqt":1160.0,"sy_dist":399.114,"st_teff":5564.0,"st_rad":0.99},{"pl_name":"HATS-17 b","hostname":"HATS-17","disc_year":2016,"discoverymethod":"Transit","pl_orbper":16.254611,"pl_rade":8.709393,"pl_bmasse":425.25654,"pl_eqt":814.0,"sy_dist":400.331,"st_teff":5846.0,"st_rad":1.091},{"pl_name":"Kepler-104 b","hostname":"Kepler-104","disc_year":2014,"discoverymethod":"Transit","pl_orbper":11.427548,"pl_rade":3.1,"pl_bmasse":19.6,"pl_eqt":852.0,"sy_dist":400.785,"st_teff":5711.0,"st_rad":1.349},{"pl_name":"Kepler-1583 b","hostname":"Kepler-1583","disc_year":2016,"discoverymethod":"Transit","pl_orbper":9.32807355,"pl_rade":0.6,"pl_bmasse":0.156,"pl_eqt":788.0,"sy_dist":403.933,"st_teff":5645.0,"st_rad":0.91},{"pl_name":"Kepler-129 b","hostname":"Kepler-129","disc_year":2014,"discoverymethod":"Transit","pl_orbper":15.79,"pl_rade":2.4,"pl_bmasse":20.0,"pl_eqt":910.0,"sy_dist":408.845,"st_teff":5770.0,"st_rad":1.653},{"pl_name":"HATS-3 b","hostname":"HATS-3","disc_year":2013,"discoverymethod":"Transit","pl_orbper":3.547851,"pl_rade":15.48,"pl_bmasse":340.382,"pl_eqt":1648.0,"sy_dist":411.211,"st_teff":6351.0,"st_rad":1.404},{"pl_name":"Kepler-414 b","hostname":"Kepler-414","disc_year":2014,"discoverymethod":"Transit","pl_orbper":4.7,"pl_rade":1.71,"pl_bmasse":3.5,"pl_eqt":1024.0,"sy_dist":413.46,"st_teff":5536.0,"st_rad":0.946},{"pl_name":"TOI-3894 b","hostname":"TOI-3894","disc_year":2024,"discoverymethod":"Transit","pl_orbper":4.33454,"pl_rade":15.27784069,"pl_bmasse":260.61929374,"pl_eqt":1531.0,"sy_dist":417.365,"st_teff":5990.0,"st_rad":1.506},{"pl_name":"EPIC 212297394 b","hostname":"EPIC 212297394","disc_year":2019,"discoverymethod":"Transit","pl_orbper":2.289363,"pl_rade":1.48,"pl_bmasse":2.79,"pl_eqt":1149.0,"sy_dist":418.395,"st_teff":5171.0,"st_rad":0.8},{"pl_name":"Kepler-124 c","hostname":"Kepler-124","disc_year":2014,"discoverymethod":"Transit","pl_orbper":13.821375,"pl_rade":1.75,"pl_bmasse":3.71,"pl_eqt":560.0,"sy_dist":420.046,"st_teff":4984.0,"st_rad":0.636},{"pl_name":"Kepler-136 c","hostname":"Kepler-136","disc_year":2014,"discoverymethod":"Transit","pl_orbper":16.399235,"pl_rade":1.99,"pl_bmasse":4.62,"pl_eqt":847.0,"sy_dist":420.818,"st_teff":6165.0,"st_rad":1.355},{"pl_name":"WASP-60 b","hostname":"WASP-60","disc_year":2012,"discoverymethod":"Transit","pl_orbper":4.305,"pl_rade":9.86392,"pl_bmasse":174.8065,"pl_eqt":1479.0,"sy_dist":431.052,"st_teff":5900.0,"st_rad":1.17},{"pl_name":"HAT-P-51 b","hostname":"HAT-P-51","disc_year":2015,"discoverymethod":"Transit","pl_orbper":4.21802091,"pl_rade":13.50682174,"pl_bmasse":97.57332095,"pl_eqt":1168.2,"sy_dist":440.089,"st_teff":5453.0,"st_rad":0.995},{"pl_name":"WASP-151 b","hostname":"WASP-151","disc_year":2017,"discoverymethod":"Transit","pl_orbper":4.5334775,"pl_rade":13.30506009,"pl_bmasse":100.43377661,"pl_eqt":1312.0,"sy_dist":453.099,"st_teff":5871.0,"st_rad":1.181},{"pl_name":"Kepler-323 c","hostname":"Kepler-323","disc_year":2014,"discoverymethod":"Transit","pl_orbper":3.5538229,"pl_rade":1.57,"pl_bmasse":6.8,"pl_eqt":1431.0,"sy_dist":454.883,"st_teff":6004.0,"st_rad":1.12},{"pl_name":"TOI-3912 b","hostname":"TOI-3912","disc_year":2023,"discoverymethod":"Transit","pl_orbper":3.4936264,"pl_rade":14.28024141,"pl_bmasse":129.03833324,"pl_eqt":1512.0,"sy_dist":465.992,"st_teff":5725.0,"st_rad":1.392},{"pl_name":"Kepler-1086 c","hostname":"Kepler-1086","disc_year":2016,"discoverymethod":"Transit","pl_orbper":161.5163345,"pl_rade":2.94,"pl_bmasse":8.96,"pl_eqt":211.0,"sy_dist":466.084,"st_teff":4350.0,"st_rad":0.66},{"pl_name":"Kepler-283 b","hostname":"Kepler-283","disc_year":2014,"discoverymethod":"Transit","pl_orbper":11.008151,"pl_rade":2.13,"pl_bmasse":5.18,"pl_eqt":488.0,"sy_dist":468.094,"st_teff":4351.0,"st_rad":0.566},{"pl_name":"Kepler-1121 b","hostname":"Kepler-1121","disc_year":2016,"discoverymethod":"Transit","pl_orbper":13.15141081,"pl_rade":1.91,"pl_bmasse":4.31,"pl_eqt":1008.0,"sy_dist":482.047,"st_teff":6231.0,"st_rad":1.59},{"pl_name":"Kepler-786 b","hostname":"Kepler-786","disc_year":2016,"discoverymethod":"Transit","pl_orbper":53.5293487,"pl_rade":2.43,"pl_bmasse":6.48,"pl_eqt":348.0,"sy_dist":485.318,"st_teff":4838.0,"st_rad":0.74},{"pl_name":"Kepler-198 c","hostname":"Kepler-198","disc_year":2014,"discoverymethod":"Transit","pl_orbper":49.567416,"pl_rade":2.47,"pl_bmasse":6.66,"pl_eqt":465.0,"sy_dist":495.358,"st_teff":5574.0,"st_rad":0.94},{"pl_name":"HATS-34 b","hostname":"HATS-34","disc_year":2016,"discoverymethod":"Transit","pl_orbper":2.1061619,"pl_rade":14.36991326,"pl_bmasse":302.25481506,"pl_eqt":1431.2,"sy_dist":508.842,"st_teff":5456.0,"st_rad":0.9381},{"pl_name":"Kepler-1715 b","hostname":"Kepler-1715","disc_year":2021,"discoverymethod":"Transit","pl_orbper":35.59730148,"pl_rade":4.14042267,"pl_bmasse":16.0,"pl_eqt":646.0,"sy_dist":522.605,"st_teff":6212.0,"st_rad":1.209},{"pl_name":"Kepler-466 c","hostname":"Kepler-466","disc_year":2016,"discoverymethod":"Transit","pl_orbper":3.709213846,"pl_rade":1.25,"pl_bmasse":2.1,"pl_eqt":1206.0,"sy_dist":530.122,"st_teff":5927.0,"st_rad":1.05},{"pl_name":"Kepler-579 b","hostname":"Kepler-579","disc_year":2016,"discoverymethod":"Transit","pl_orbper":9.66857723,"pl_rade":2.0,"pl_bmasse":4.66,"pl_eqt":730.0,"sy_dist":530.765,"st_teff":5636.0,"st_rad":0.96},{"pl_name":"WASP-190 b","hostname":"WASP-190","disc_year":2019,"discoverymethod":"Transit","pl_orbper":5.367753,"pl_rade":12.89035,"pl_bmasse":317.83,"pl_eqt":1500.0,"sy_dist":542.251,"st_teff":6400.0,"st_rad":1.6},{"pl_name":"Kepler-773 b","hostname":"Kepler-773","disc_year":2016,"discoverymethod":"Transit","pl_orbper":3.749100061,"pl_rade":1.43,"pl_bmasse":2.63,"pl_eqt":1160.0,"sy_dist":547.026,"st_teff":5850.0,"st_rad":1.01},{"pl_name":"Kepler-911 b","hostname":"Kepler-911","disc_year":2016,"discoverymethod":"Transit","pl_orbper":20.310501,"pl_rade":2.6,"pl_bmasse":7.27,"pl_eqt":931.0,"sy_dist":556.168,"st_teff":6112.0,"st_rad":1.99},{"pl_name":"Kepler-1982 b","hostname":"Kepler-1982","disc_year":2023,"discoverymethod":"Transit","pl_orbper":3.82315697,"pl_rade":0.77,"pl_bmasse":0.381,"pl_eqt":1282.0,"sy_dist":558.855,"st_teff":6202.0,"st_rad":1.122},{"pl_name":"Kepler-534 c","hostname":"Kepler-534","disc_year":2021,"discoverymethod":"Transit","pl_orbper":7.378689766,"pl_rade":1.227,"pl_bmasse":2.02,"pl_eqt":933.0,"sy_dist":570.659,"st_teff":5936.0,"st_rad":0.965},{"pl_name":"Kepler-55 e","hostname":"Kepler-55","disc_year":2014,"discoverymethod":"Transit","pl_orbper":4.617534,"pl_rade":1.55,"pl_bmasse":3.02,"pl_eqt":728.0,"sy_dist":578.796,"st_teff":4503.0,"st_rad":0.619},{"pl_name":"Kepler-110 c","hostname":"Kepler-110","disc_year":2014,"discoverymethod":"Transit","pl_orbper":31.719775,"pl_rade":2.21,"pl_bmasse":5.52,"pl_eqt":743.0,"sy_dist":586.531,"st_teff":5960.0,"st_rad":1.149},{"pl_name":"Kepler-1711 b","hostname":"Kepler-1711","disc_year":2021,"discoverymethod":"Transit","pl_orbper":21.06080055,"pl_rade":1.923,"pl_bmasse":4.36,"pl_eqt":669.0,"sy_dist":590.268,"st_teff":5706.0,"st_rad":1.034},{"pl_name":"Kepler-1470 b","hostname":"Kepler-1470","disc_year":2016,"discoverymethod":"Transit","pl_orbper":16.2950903,"pl_rade":1.07,"pl_bmasse":1.24,"pl_eqt":574.0,"sy_dist":590.601,"st_teff":4961.0,"st_rad":0.76},{"pl_name":"Kepler-880 c","hostname":"Kepler-880","disc_year":2023,"discoverymethod":"Transit","pl_orbper":11.8061737,"pl_rade":2.87,"pl_bmasse":8.6,"pl_eqt":1407.0,"sy_dist":601.324,"st_teff":6900.0,"st_rad":2.599},{"pl_name":"WASP-165 b","hostname":"WASP-165","disc_year":2018,"discoverymethod":"Transit","pl_orbper":3.465509,"pl_rade":14.12334,"pl_bmasse":209.13214,"pl_eqt":1624.0,"sy_dist":602.236,"st_teff":5599.0,"st_rad":1.75},{"pl_name":"Kepler-184 c","hostname":"Kepler-184","disc_year":2014,"discoverymethod":"Transit","pl_orbper":20.303005,"pl_rade":1.97,"pl_bmasse":8.8,"pl_eqt":630.0,"sy_dist":610.326,"st_teff":5788.0,"st_rad":0.873},{"pl_name":"Kepler-402 d","hostname":"Kepler-402","disc_year":2014,"discoverymethod":"Transit","pl_orbper":8.921099,"pl_rade":1.38,"pl_bmasse":2.48,"pl_eqt":1006.0,"sy_dist":625.339,"st_teff":6090.0,"st_rad":1.264},{"pl_name":"Kepler-491 b","hostname":"Kepler-491","disc_year":2016,"discoverymethod":"Transit","pl_orbper":4.225384512,"pl_rade":8.92,"pl_bmasse":59.0,"pl_eqt":1111.0,"sy_dist":630.785,"st_teff":5582.0,"st_rad":1.03},{"pl_name":"Kepler-1849 b","hostname":"Kepler-1849","disc_year":2021,"discoverymethod":"Transit","pl_orbper":57.29290009,"pl_rade":2.38685349,"pl_bmasse":6.29,"pl_eqt":355.0,"sy_dist":631.884,"st_teff":4806.0,"st_rad":0.729},{"pl_name":"Kepler-1232 b","hostname":"Kepler-1232","disc_year":2016,"discoverymethod":"Transit","pl_orbper":26.7839183,"pl_rade":1.93,"pl_bmasse":4.38,"pl_eqt":523.0,"sy_dist":632.865,"st_teff":5471.0,"st_rad":0.89},{"pl_name":"Kepler-626 b","hostname":"Kepler-626","disc_year":2016,"discoverymethod":"Transit","pl_orbper":14.48585199,"pl_rade":2.29,"pl_bmasse":5.86,"pl_eqt":784.0,"sy_dist":635.643,"st_teff":5813.0,"st_rad":1.05},{"pl_name":"Kepler-1529 b","hostname":"Kepler-1529","disc_year":2016,"discoverymethod":"Transit","pl_orbper":5.33905686,"pl_rade":2.1,"pl_bmasse":5.06,"pl_eqt":817.0,"sy_dist":661.014,"st_teff":5048.0,"st_rad":0.77},{"pl_name":"WASP-184 b","hostname":"WASP-184","disc_year":2019,"discoverymethod":"Transit","pl_orbper":5.1817,"pl_rade":14.90797,"pl_bmasse":181.1631,"pl_eqt":1480.0,"sy_dist":663.231,"st_teff":6000.0,"st_rad":1.65},{"pl_name":"Kepler-1327 b","hostname":"Kepler-1327","disc_year":2016,"discoverymethod":"Transit","pl_orbper":14.88801098,"pl_rade":1.8,"pl_bmasse":3.89,"pl_eqt":831.0,"sy_dist":678.069,"st_teff":5885.0,"st_rad":1.03},{"pl_name":"Kepler-392 c","hostname":"Kepler-392","disc_year":2014,"discoverymethod":"Transit","pl_orbper":10.423118,"pl_rade":1.1,"pl_bmasse":1.37,"pl_eqt":901.0,"sy_dist":681.428,"st_teff":5938.0,"st_rad":1.129},{"pl_name":"Kepler-204 c","hostname":"Kepler-204","disc_year":2014,"discoverymethod":"Transit","pl_orbper":25.660593,"pl_rade":1.79,"pl_bmasse":3.86,"pl_eqt":683.0,"sy_dist":686.723,"st_teff":5812.0,"st_rad":1.238},{"pl_name":"K2-378 b","hostname":"K2-378","disc_year":2022,"discoverymethod":"Transit","pl_orbper":2.060438,"pl_rade":2.88,"pl_bmasse":8.65,"pl_eqt":null,"sy_dist":687.973,"st_teff":4823.0,"st_rad":0.732},{"pl_name":"Kepler-735 b","hostname":"Kepler-735","disc_year":2016,"discoverymethod":"Transit","pl_orbper":11.51516988,"pl_rade":2.95,"pl_bmasse":9.01,"pl_eqt":657.0,"sy_dist":695.059,"st_teff":5107.0,"st_rad":0.8},{"pl_name":"Kepler-180 c","hostname":"Kepler-180","disc_year":2014,"discoverymethod":"Transit","pl_orbper":41.885775,"pl_rade":3.01,"pl_bmasse":9.32,"pl_eqt":540.0,"sy_dist":695.65,"st_teff":5731.0,"st_rad":1.063},{"pl_name":"HAT-P-39 b","hostname":"HAT-P-39","disc_year":2012,"discoverymethod":"Transit","pl_orbper":3.54387,"pl_rade":17.609,"pl_bmasse":190.372,"pl_eqt":1752.0,"sy_dist":697.004,"st_teff":6430.0,"st_rad":1.625},{"pl_name":"Kepler-203 d","hostname":"Kepler-203","disc_year":2014,"discoverymethod":"Transit","pl_orbper":11.32972,"pl_rade":1.44,"pl_bmasse":33.9,"pl_eqt":855.0,"sy_dist":703.302,"st_teff":5821.0,"st_rad":1.114},{"pl_name":"Kepler-273 c","hostname":"Kepler-273","disc_year":2014,"discoverymethod":"Transit","pl_orbper":8.014927,"pl_rade":1.98,"pl_bmasse":4.58,"pl_eqt":865.0,"sy_dist":713.964,"st_teff":5626.0,"st_rad":0.815},{"pl_name":"Kepler-379 c","hostname":"Kepler-379","disc_year":2014,"discoverymethod":"Transit","pl_orbper":62.784697,"pl_rade":2.29,"pl_bmasse":5.86,"pl_eqt":530.0,"sy_dist":731.274,"st_teff":6054.0,"st_rad":1.306},{"pl_name":"Kepler-399 d","hostname":"Kepler-399","disc_year":2014,"discoverymethod":"Transit","pl_orbper":58.034616,"pl_rade":1.89,"pl_bmasse":4.23,"pl_eqt":486.0,"sy_dist":740.537,"st_teff":5502.0,"st_rad":0.68},{"pl_name":"Kepler-230 c","hostname":"Kepler-230","disc_year":2014,"discoverymethod":"Transit","pl_orbper":91.773242,"pl_rade":2.04,"pl_bmasse":4.82,"pl_eqt":359.0,"sy_dist":740.754,"st_teff":5588.0,"st_rad":0.817},{"pl_name":"Kepler-1198 b","hostname":"Kepler-1198","disc_year":2016,"discoverymethod":"Transit","pl_orbper":7.6847716,"pl_rade":1.47,"pl_bmasse":2.76,"pl_eqt":830.0,"sy_dist":743.03,"st_teff":5517.0,"st_rad":0.9},{"pl_name":"HATS-32 b","hostname":"HATS-32","disc_year":2016,"discoverymethod":"Transit","pl_orbper":2.8126548,"pl_rade":14.000041,"pl_bmasse":292.4036,"pl_eqt":1437.0,"sy_dist":745.116,"st_teff":5700.0,"st_rad":1.097},{"pl_name":"HATS-16 b","hostname":"HATS-16","disc_year":2016,"discoverymethod":"Transit","pl_orbper":2.686502,"pl_rade":14.5717,"pl_bmasse":1039.3041,"pl_eqt":1592.0,"sy_dist":757.044,"st_teff":5738.0,"st_rad":1.238},{"pl_name":"Kepler-906 b","hostname":"Kepler-906","disc_year":2016,"discoverymethod":"Transit","pl_orbper":41.6979976,"pl_rade":2.11,"pl_bmasse":5.1,"pl_eqt":537.0,"sy_dist":757.791,"st_teff":6035.0,"st_rad":1.02},{"pl_name":"Kepler-1693 b","hostname":"Kepler-1693","disc_year":2020,"discoverymethod":"Transit","pl_orbper":12.0999,"pl_rade":1.28938413,"pl_bmasse":2.21,"pl_eqt":807.0,"sy_dist":760.065,"st_teff":5432.34,"st_rad":0.878295},{"pl_name":"Kepler-1321 b","hostname":"Kepler-1321","disc_year":2016,"discoverymethod":"Transit","pl_orbper":11.12830484,"pl_rade":4.92,"pl_bmasse":21.5,"pl_eqt":408.0,"sy_dist":769.146,"st_teff":4094.0,"st_rad":0.53},{"pl_name":"Lupus-TR-3 b","hostname":"Lupus-TR-3","disc_year":2007,"discoverymethod":"Transit","pl_orbper":3.91405,"pl_rade":9.976,"pl_bmasse":257.431,"pl_eqt":1013.56,"sy_dist":773.409,"st_teff":5000.0,"st_rad":0.82},{"pl_name":"Kepler-306 e","hostname":"Kepler-306","disc_year":2014,"discoverymethod":"Transit","pl_orbper":44.840975,"pl_rade":2.27,"pl_bmasse":5.77,"pl_eqt":390.0,"sy_dist":775.679,"st_teff":4954.0,"st_rad":0.719},{"pl_name":"Kepler-768 b","hostname":"Kepler-768","disc_year":2016,"discoverymethod":"Transit","pl_orbper":11.3910025,"pl_rade":1.79,"pl_bmasse":3.86,"pl_eqt":618.0,"sy_dist":784.56,"st_teff":5108.0,"st_rad":0.78},{"pl_name":"NGTS-15 b","hostname":"NGTS-15","disc_year":2021,"discoverymethod":"Transit","pl_orbper":3.27623,"pl_rade":12.32987877,"pl_bmasse":238.68913366,"pl_eqt":1146.0,"sy_dist":786.485,"st_teff":5600.0,"st_rad":0.954},{"pl_name":"TOI-2184 b","hostname":"TOI-2184","disc_year":2022,"discoverymethod":"Transit","pl_orbper":6.90683,"pl_rade":11.39953337,"pl_bmasse":206.58846455,"pl_eqt":1676.05,"sy_dist":788.317,"st_teff":5966.0,"st_rad":2.9},{"pl_name":"Kepler-148 c","hostname":"Kepler-148","disc_year":2014,"discoverymethod":"Transit","pl_orbper":4.180043,"pl_rade":3.6,"pl_bmasse":12.6,"pl_eqt":957.0,"sy_dist":791.163,"st_teff":5272.0,"st_rad":0.851},{"pl_name":"Kepler-1316 b","hostname":"Kepler-1316","disc_year":2016,"discoverymethod":"Transit","pl_orbper":87.9732136,"pl_rade":3.54,"pl_bmasse":12.3,"pl_eqt":446.0,"sy_dist":800.871,"st_teff":5884.0,"st_rad":1.12},{"pl_name":"Kepler-1549 b","hostname":"Kepler-1549","disc_year":2016,"discoverymethod":"Transit","pl_orbper":214.886545,"pl_rade":2.57,"pl_bmasse":7.13,"pl_eqt":286.0,"sy_dist":803.052,"st_teff":5324.0,"st_rad":0.84},{"pl_name":"NGC 2682 YBP 401 b","hostname":"NGC 2682 YBP 401","disc_year":2016,"discoverymethod":"Radial Velocity","pl_orbper":4.087,"pl_rade":14.3,"pl_bmasse":146.2018,"pl_eqt":null,"sy_dist":830.822,"st_teff":6165.0,"st_rad":1.215821},{"pl_name":"KOI-351 b","hostname":"KOI-351","disc_year":2013,"discoverymethod":"Transit","pl_orbper":7.008151,"pl_rade":1.31,"pl_bmasse":2.27,"pl_eqt":1062.0,"sy_dist":848.254,"st_teff":6080.0,"st_rad":1.2},{"pl_name":"Kepler-1311 d","hostname":"Kepler-1311","disc_year":2021,"discoverymethod":"Transit","pl_orbper":197.5110016,"pl_rade":9.65837605,"pl_bmasse":67.5,"pl_eqt":391.0,"sy_dist":866.331,"st_teff":5616.0,"st_rad":1.674},{"pl_name":"Kepler-391 c","hostname":"Kepler-391","disc_year":2014,"discoverymethod":"Transit","pl_orbper":20.501,"pl_rade":2.88,"pl_bmasse":450.0,"pl_eqt":662.0,"sy_dist":869.236,"st_teff":5038.0,"st_rad":2.879},{"pl_name":"Kepler-1278 b","hostname":"Kepler-1278","disc_year":2016,"discoverymethod":"Transit","pl_orbper":3.23941344,"pl_rade":1.01,"pl_bmasse":1.01,"pl_eqt":1213.0,"sy_dist":889.426,"st_teff":6074.0,"st_rad":1.16},{"pl_name":"Kepler-656 c","hostname":"Kepler-656","disc_year":2023,"discoverymethod":"Transit","pl_orbper":5.25449393,"pl_rade":1.41,"pl_bmasse":2.57,"pl_eqt":975.0,"sy_dist":890.352,"st_teff":5550.0,"st_rad":0.954},{"pl_name":"Kepler-150 d","hostname":"Kepler-150","disc_year":2014,"discoverymethod":"Transit","pl_orbper":12.56093,"pl_rade":2.79,"pl_bmasse":8.2,"pl_eqt":734.0,"sy_dist":891.092,"st_teff":5560.0,"st_rad":0.939},{"pl_name":"Kepler-1303 b","hostname":"Kepler-1303","disc_year":2016,"discoverymethod":"Transit","pl_orbper":7.56127224,"pl_rade":1.42,"pl_bmasse":2.6,"pl_eqt":891.0,"sy_dist":897.783,"st_teff":5771.0,"st_rad":1.0},{"pl_name":"Kepler-1488 c","hostname":"Kepler-1488","disc_year":2021,"discoverymethod":"Transit","pl_orbper":6.158269882,"pl_rade":1.65156749,"pl_bmasse":3.37,"pl_eqt":1212.0,"sy_dist":905.825,"st_teff":5710.0,"st_rad":1.524},{"pl_name":"Kepler-1679 b","hostname":"Kepler-1679","disc_year":2020,"discoverymethod":"Transit","pl_orbper":9.75376,"pl_rade":2.0692036,"pl_bmasse":4.93,"pl_eqt":813.0,"sy_dist":909.28,"st_teff":5501.0,"st_rad":0.873196},{"pl_name":"Kepler-1091 b","hostname":"Kepler-1091","disc_year":2016,"discoverymethod":"Transit","pl_orbper":1.434741564,"pl_rade":1.46,"pl_bmasse":2.73,"pl_eqt":1664.0,"sy_dist":914.299,"st_teff":5851.0,"st_rad":1.03},{"pl_name":"Kepler-1543 b","hostname":"Kepler-1543","disc_year":2016,"discoverymethod":"Transit","pl_orbper":6.96710269,"pl_rade":2.71,"pl_bmasse":7.8,"pl_eqt":1774.0,"sy_dist":921.784,"st_teff":6561.0,"st_rad":1.65},{"pl_name":"CoRoT-36 b","hostname":"CoRoT-36","disc_year":2022,"discoverymethod":"Transit","pl_orbper":5.616531,"pl_rade":15.80466279,"pl_bmasse":216.12331676,"pl_eqt":1567.0,"sy_dist":925.958,"st_teff":6730.0,"st_rad":1.52},{"pl_name":"Kepler-350 c","hostname":"Kepler-350","disc_year":2013,"discoverymethod":"Transit","pl_orbper":17.849,"pl_rade":3.1,"pl_bmasse":6.1,"pl_eqt":888.0,"sy_dist":956.859,"st_teff":6492.3,"st_rad":1.25},{"pl_name":"Kepler-417 c","hostname":"Kepler-417","disc_year":2014,"discoverymethod":"Transit","pl_orbper":15.943,"pl_rade":2.69,"pl_bmasse":7.7,"pl_eqt":616.0,"sy_dist":973.989,"st_teff":5177.0,"st_rad":0.806},{"pl_name":"Kepler-1866 b","hostname":"Kepler-1866","disc_year":2021,"discoverymethod":"Transit","pl_orbper":11.66009998,"pl_rade":2.08215108,"pl_bmasse":4.99,"pl_eqt":834.0,"sy_dist":976.737,"st_teff":5791.0,"st_rad":1.083},{"pl_name":"Kepler-816 b","hostname":"Kepler-816","disc_year":2016,"discoverymethod":"Transit","pl_orbper":10.506825646,"pl_rade":10.24,"pl_bmasse":74.5,"pl_eqt":668.0,"sy_dist":983.697,"st_teff":5286.0,"st_rad":0.85},{"pl_name":"Kepler-1717 b","hostname":"Kepler-1717","disc_year":2021,"discoverymethod":"Transit","pl_orbper":30.65279961,"pl_rade":2.98929758,"pl_bmasse":9.21,"pl_eqt":780.0,"sy_dist":1008.79,"st_teff":6200.0,"st_rad":1.64},{"pl_name":"Kepler-694 b","hostname":"Kepler-694","disc_year":2016,"discoverymethod":"Transit","pl_orbper":6.365841612,"pl_rade":2.8,"pl_bmasse":8.25,"pl_eqt":914.0,"sy_dist":1023.06,"st_teff":5700.0,"st_rad":0.95},{"pl_name":"Kepler-256 d","hostname":"Kepler-256","disc_year":2014,"discoverymethod":"Transit","pl_orbper":5.839172,"pl_rade":2.48,"pl_bmasse":6.71,"pl_eqt":1097.0,"sy_dist":1026.43,"st_teff":5551.0,"st_rad":1.301},{"pl_name":"Kepler-1905 b","hostname":"Kepler-1905","disc_year":2021,"discoverymethod":"Transit","pl_orbper":3.42392993,"pl_rade":1.4460734,"pl_bmasse":2.69,"pl_eqt":1212.0,"sy_dist":1051.53,"st_teff":5788.0,"st_rad":1.015},{"pl_name":"Kepler-292 f","hostname":"Kepler-292","disc_year":2014,"discoverymethod":"Transit","pl_orbper":20.834237,"pl_rade":2.35,"pl_bmasse":6.12,"pl_eqt":563.0,"sy_dist":1056.48,"st_teff":5299.0,"st_rad":0.826},{"pl_name":"Kepler-524 c","hostname":"Kepler-524","disc_year":2016,"discoverymethod":"Transit","pl_orbper":1.88897906,"pl_rade":0.96,"pl_bmasse":0.84,"pl_eqt":1574.0,"sy_dist":1058.24,"st_teff":6014.0,"st_rad":1.1},{"pl_name":"Kepler-1944 b","hostname":"Kepler-1944","disc_year":2021,"discoverymethod":"Transit","pl_orbper":9.842579842,"pl_rade":2.75971163,"pl_bmasse":8.05,"pl_eqt":801.0,"sy_dist":1076.48,"st_teff":5585.0,"st_rad":0.972},{"pl_name":"Kepler-1281 b","hostname":"Kepler-1281","disc_year":2016,"discoverymethod":"Transit","pl_orbper":3.11602791,"pl_rade":1.64,"pl_bmasse":3.33,"pl_eqt":1123.0,"sy_dist":1090.0,"st_teff":5353.0,"st_rad":0.83},{"pl_name":"Kepler-362 b","hostname":"Kepler-362","disc_year":2014,"discoverymethod":"Transit","pl_orbper":10.327186,"pl_rade":0.88,"pl_bmasse":0.615,"pl_eqt":838.0,"sy_dist":1090.51,"st_teff":5788.0,"st_rad":0.722},{"pl_name":"Kepler-300 c","hostname":"Kepler-300","disc_year":2014,"discoverymethod":"Transit","pl_orbper":40.714955,"pl_rade":2.25,"pl_bmasse":5.69,"pl_eqt":516.0,"sy_dist":1098.45,"st_teff":5986.0,"st_rad":0.9},{"pl_name":"Kepler-1392 b","hostname":"Kepler-1392","disc_year":2016,"discoverymethod":"Transit","pl_orbper":15.1410397,"pl_rade":1.96,"pl_bmasse":4.5,"pl_eqt":714.0,"sy_dist":1117.0,"st_teff":5479.0,"st_rad":0.85},{"pl_name":"Kepler-67 b","hostname":"Kepler-67","disc_year":2013,"discoverymethod":"Transit","pl_orbper":15.7259,"pl_rade":2.94,"pl_bmasse":8.96,"pl_eqt":602.0,"sy_dist":1131.19,"st_teff":5331.0,"st_rad":0.778},{"pl_name":"Kepler-1839 b","hostname":"Kepler-1839","disc_year":2021,"discoverymethod":"Transit","pl_orbper":5.056759834,"pl_rade":1.9493759,"pl_bmasse":4.46,"pl_eqt":1049.0,"sy_dist":1136.6,"st_teff":5926.0,"st_rad":0.939},{"pl_name":"Kepler-315 c","hostname":"Kepler-315","disc_year":2014,"discoverymethod":"Transit","pl_orbper":265.469335,"pl_rade":4.15,"pl_bmasse":16.1,"pl_eqt":291.0,"sy_dist":1160.63,"st_teff":5796.0,"st_rad":1.037},{"pl_name":"Kepler-867 b","hostname":"Kepler-867","disc_year":2016,"discoverymethod":"Transit","pl_orbper":150.242127,"pl_rade":4.64,"pl_bmasse":19.4,"pl_eqt":327.0,"sy_dist":1195.54,"st_teff":5541.0,"st_rad":0.91},{"pl_name":"Kepler-214 c","hostname":"Kepler-214","disc_year":2014,"discoverymethod":"Transit","pl_orbper":28.7798,"pl_rade":2.13,"pl_bmasse":5.18,"pl_eqt":619.0,"sy_dist":1208.44,"st_teff":6169.0,"st_rad":1.352},{"pl_name":"TIC 183374187 b","hostname":"TIC 183374187","disc_year":2026,"discoverymethod":"Transit","pl_orbper":5.05907,"pl_rade":14.03364384,"pl_bmasse":177.98390792,"pl_eqt":1379.0,"sy_dist":1208.75,"st_teff":5768.0,"st_rad":1.344},{"pl_name":"Kepler-940 b","hostname":"Kepler-940","disc_year":2016,"discoverymethod":"Transit","pl_orbper":59.6225257,"pl_rade":3.34,"pl_bmasse":11.1,"pl_eqt":486.0,"sy_dist":1260.78,"st_teff":5769.0,"st_rad":0.96},{"pl_name":"Kepler-1691 b","hostname":"Kepler-1691","disc_year":2020,"discoverymethod":"Transit","pl_orbper":3.8482,"pl_rade":1.83470985,"pl_bmasse":4.02,"pl_eqt":1283.0,"sy_dist":1267.67,"st_teff":6000.0,"st_rad":1.13152},{"pl_name":"Kepler-347 b","hostname":"Kepler-347","disc_year":2014,"discoverymethod":"Transit","pl_orbper":12.79836,"pl_rade":1.97,"pl_bmasse":4.54,"pl_eqt":908.0,"sy_dist":1298.88,"st_teff":6088.0,"st_rad":1.005},{"pl_name":"Kepler-347 c","hostname":"Kepler-347","disc_year":2014,"discoverymethod":"Transit","pl_orbper":27.320871,"pl_rade":1.75,"pl_bmasse":3.71,"pl_eqt":705.0,"sy_dist":1298.88,"st_teff":6088.0,"st_rad":1.005},{"pl_name":"Kepler-715 b","hostname":"Kepler-715","disc_year":2016,"discoverymethod":"Transit","pl_orbper":10.00652995,"pl_rade":3.75,"pl_bmasse":13.5,"pl_eqt":876.0,"sy_dist":1327.44,"st_teff":5871.0,"st_rad":1.04},{"pl_name":"Kepler-1599 b","hostname":"Kepler-1599","disc_year":2016,"discoverymethod":"Transit","pl_orbper":122.363553,"pl_rade":1.62,"pl_bmasse":3.26,"pl_eqt":407.0,"sy_dist":1328.2,"st_teff":5767.0,"st_rad":0.99},{"pl_name":"Kepler-1859 b","hostname":"Kepler-1859","disc_year":2021,"discoverymethod":"Transit","pl_orbper":2.729599953,"pl_rade":1.58313575,"pl_bmasse":3.13,"pl_eqt":1455.0,"sy_dist":1331.25,"st_teff":5887.0,"st_rad":1.235},{"pl_name":"Kepler-1016 b","hostname":"Kepler-1016","disc_year":2016,"discoverymethod":"Transit","pl_orbper":1.954524342,"pl_rade":2.18,"pl_bmasse":5.39,"pl_eqt":1540.0,"sy_dist":1402.82,"st_teff":5821.0,"st_rad":1.0},{"pl_name":"Kepler-1730 b","hostname":"Kepler-1730","disc_year":2021,"discoverymethod":"Transit","pl_orbper":13.81019974,"pl_rade":4.48524519,"pl_bmasse":18.4,"pl_eqt":833.0,"sy_dist":1427.08,"st_teff":5942.0,"st_rad":1.142},{"pl_name":"Kepler-700 b","hostname":"Kepler-700","disc_year":2016,"discoverymethod":"Transit","pl_orbper":80.8720639,"pl_rade":5.99,"pl_bmasse":30.0,"pl_eqt":452.0,"sy_dist":1491.76,"st_teff":5692.0,"st_rad":0.96},{"pl_name":"Kepler-1941 b","hostname":"Kepler-1941","disc_year":2021,"discoverymethod":"Transit","pl_orbper":31.33510017,"pl_rade":2.64976949,"pl_bmasse":7.51,"pl_eqt":666.0,"sy_dist":1494.39,"st_teff":6404.0,"st_rad":1.142},{"pl_name":"Kepler-182 c","hostname":"Kepler-182","disc_year":2014,"discoverymethod":"Transit","pl_orbper":20.684342,"pl_rade":3.43,"pl_bmasse":11.6,"pl_eqt":729.0,"sy_dist":1549.09,"st_teff":6250.0,"st_rad":1.146},{"pl_name":"OGLE2-TR-L9 b","hostname":"OGLE2-TR-L9","disc_year":2008,"discoverymethod":"Transit","pl_orbper":2.4855335,"pl_rade":18.046,"pl_bmasse":1430.175,"pl_eqt":2034.0,"sy_dist":1627.63,"st_teff":6933.0,"st_rad":1.53},{"pl_name":"Kepler-1705 b","hostname":"Kepler-1705","disc_year":2021,"discoverymethod":"Transit","pl_orbper":9.03502,"pl_rade":2.03,"pl_bmasse":4.47,"pl_eqt":789.0,"sy_dist":1633.49,"st_teff":6312.0,"st_rad":1.259},{"pl_name":"Kepler-1762 b","hostname":"Kepler-1762","disc_year":2021,"discoverymethod":"Transit","pl_orbper":29.53910065,"pl_rade":2.76022913,"pl_bmasse":8.05,"pl_eqt":714.0,"sy_dist":1663.74,"st_teff":6572.0,"st_rad":1.238},{"pl_name":"Kepler-295 b","hostname":"Kepler-295","disc_year":2014,"discoverymethod":"Transit","pl_orbper":12.645164,"pl_rade":1.22,"pl_bmasse":1.98,"pl_eqt":741.0,"sy_dist":1699.19,"st_teff":5603.0,"st_rad":0.898},{"pl_name":"Kepler-1486 b","hostname":"Kepler-1486","disc_year":2016,"discoverymethod":"Transit","pl_orbper":54.6495759,"pl_rade":2.32,"pl_bmasse":5.99,"pl_eqt":538.0,"sy_dist":1769.14,"st_teff":5965.0,"st_rad":1.12},{"pl_name":"Kepler-238 b","hostname":"Kepler-238","disc_year":2014,"discoverymethod":"Transit","pl_orbper":2.090876,"pl_rade":1.73,"pl_bmasse":3305.02,"pl_eqt":1642.0,"sy_dist":1798.75,"st_teff":5751.0,"st_rad":1.43},{"pl_name":"Kepler-34 b","hostname":"Kepler-34","disc_year":2011,"discoverymethod":"Transit","pl_orbper":288.822,"pl_rade":8.564,"pl_bmasse":69.92,"pl_eqt":294.42,"sy_dist":1800.82,"st_teff":5913.0,"st_rad":1.1618},{"pl_name":"Kepler-677 b","hostname":"Kepler-677","disc_year":2016,"discoverymethod":"Transit","pl_orbper":6.57531678,"pl_rade":5.38,"pl_bmasse":25.0,"pl_eqt":1015.0,"sy_dist":1954.08,"st_teff":5723.0,"st_rad":0.99},{"pl_name":"Kepler-1916 b","hostname":"Kepler-1916","disc_year":2021,"discoverymethod":"Transit","pl_orbper":31.25429916,"pl_rade":2.61757235,"pl_bmasse":7.35,"pl_eqt":635.0,"sy_dist":2055.82,"st_teff":6246.0,"st_rad":1.092}]</script>
+    <script src="orbit-ui.js"></script>
+    <script src="chart.js"></script>
+    <script src="datalabels.js"></script>
+    <script src="orbit-charts.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="orbit-core.js"></script>
+    <script src="orbit-solar.js"></script>
+    <script src="orbit-mech.js"></script>
+    <script src="orbit-exo.js"></script>
+    <script src="orbit-bh.js"></script>
+    <script src="orbit-discover.js"></script>
+    <script src="orbit-studio.js"></script>
+    <script src="orbit-learn.js"></script>
+    <script src="orbit-lz.js"></script>
+    <script src="orbit-share.js"></script>
+    <script src="orbit-sky.js"></script>
+    <script src="orbit-live.js"></script>
+    <script src="orbit-dash.js"></script>
+  </body>
+</html>
