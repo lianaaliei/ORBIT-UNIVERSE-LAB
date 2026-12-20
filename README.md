@@ -3,7 +3,7 @@
 **Explore. Investigate. Discover.**
 A personal astronomy and astrophysics lab that runs entirely in the browser. Fly through the Solar System, launch satellites, explore real NASA exoplanets, weigh black holes, and run your own research, with data that refreshes itself every day.
 
-[فارسی](#-فارسی) · [Features](#-features) · [Run it](#-run-it-locally) · [Deploy for free](#-deploy-for-free-github-pages) · [Auto-updating data](#-auto-updating-data)
+ [Features](#-features) · [Run it](#-run-it-locally) · [Deploy for free](#-deploy-for-free-github-pages) · [Auto-updating data](#-auto-updating-data)
 
 ---
 
