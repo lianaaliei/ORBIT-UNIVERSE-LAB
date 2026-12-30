@@ -51,6 +51,29 @@ def exoplanets():
     print("exoplanets:", len(rows))
 
 
+def apod_page():
+    """Falls back to NASA's Image of the Day feed when the APOD API is down."""
+    import re, html, urllib.request, email.utils
+    with urllib.request.urlopen("https://www.nasa.gov/feeds/iotd-feed/", timeout=40) as r:
+        feed = r.read().decode("utf-8", "ignore")
+    item = re.search(r"<item>(.*?)</item>", feed, re.S)
+    if not item:
+        return {}
+    it = item.group(1)
+    tag = lambda t: (re.search(r"<%s>(.*?)</%s>" % (t, t), it, re.S) or [None, ""])[1]
+    enc = re.search(r'<enclosure url="([^"]+)"', it)
+    clean = lambda t: re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", t or ""))).strip()
+    out = {"title": clean(tag("title")), "explanation": clean(tag("description")), "media_type": "image",
+           "copyright": "NASA Image of the Day"}
+    if enc:
+        out["url"] = out["hdurl"] = enc.group(1)
+    try:
+        out["date"] = email.utils.parsedate_to_datetime(tag("pubDate")).strftime("%Y-%m-%d")
+    except Exception:
+        pass
+    return out
+
+
 def apod():
     a = {}
     for attempt in range(3):
@@ -59,6 +82,8 @@ def apod():
             break
         except Exception as e:
             print("APOD API attempt %d failed: %s" % (attempt + 1, e), file=sys.stderr)
+    if not a.get("title") or not a.get("url"):
+        a = apod_page()
     if not a.get("title") or not a.get("url"):
         raise RuntimeError("APOD returned no picture")
     keep = {k: a.get(k) for k in ("date", "title", "explanation", "url", "hdurl",
