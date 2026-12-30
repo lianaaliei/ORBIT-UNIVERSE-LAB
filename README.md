@@ -1,4 +1,4 @@
-# 🪐 ORBIT · Universe Lab
+# ORBIT · Universe Lab
 
 **Explore. Investigate. Discover.**
 A personal astronomy and astrophysics lab that runs entirely in the browser. Fly through the Solar System, launch satellites, explore real NASA exoplanets, weigh black holes, and run your own research, with data that refreshes itself every day.
@@ -7,7 +7,7 @@ A personal astronomy and astrophysics lab that runs entirely in the browser. Fly
 
 ---
 
-## ✨ Features
+## Features
 
 | Section | What it does |
 |---|---|
@@ -26,7 +26,7 @@ Every number is labelled: **cyan** = real data, **violet** = simulated, **amber*
 
 ---
 
-## 🚀 Run it locally
+## Run it locally
 
 No build step, no dependencies. Either:
 
@@ -40,7 +40,7 @@ python3 -m http.server 8000
 
 ---
 
-## 🌐 Deploy for free (GitHub Pages)
+## Deploy for free (GitHub Pages)
 
 1. Create a **public** repository on GitHub and upload everything in this folder, including the hidden `.github` folder.
 2. **Settings → Pages → Build and deployment**: set Source to *GitHub Actions*.
@@ -52,7 +52,7 @@ Your site will be live at `https://<your-username>.github.io/<repo-name>/`.
 
 ---
 
-## 🔄 Auto-updating data
+## Auto-updating data
 
 `.github/workflows/update-data.yml` runs `scripts/update_data.py` every day at 03:17 UTC. It:
 
@@ -66,13 +66,13 @@ If NASA is unreachable on a given day, the last good files stay in place. When t
 
 ---
 
-## 💾 Your data
+## Your data
 
 There is no server and no sign-in. Projects, Observatory comments and lesson progress are stored in your browser. Use **Export all (JSON)** in the Research Studio to back them up or move them, and **Share link** or a `.orbit.json` file to send a project to someone else.
 
 ---
 
-## 🗂 Project structure
+## Project structure
 
 ```
 index.html              the whole app (views, layout, built-in data)
@@ -95,7 +95,7 @@ scripts/update_data.py  the daily updater
 
 Built with plain HTML, CSS and JavaScript, [Three.js](https://threejs.org) and [Chart.js](https://www.chartjs.org).
 
-## 📚 Data sources
+## Data sources
 
 - [NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu), Planetary Systems Composite Parameters
 - [NASA APOD API](https://api.nasa.gov)
